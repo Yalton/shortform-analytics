@@ -1,0 +1,1 @@
+CREATE INDEX "content_snapshots_content_captured_desc_idx" ON "content_metric_snapshots" USING btree ("content_id","captured_at" DESC NULLS LAST,"engagement_rate");

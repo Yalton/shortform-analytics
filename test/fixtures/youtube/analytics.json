@@ -1,0 +1,9 @@
+{
+  "kind": "youtubeAnalytics#resultTable",
+  "columnHeaders": [
+    { "name": "video", "dataType": "STRING" },
+    { "name": "creatorContentType", "dataType": "STRING" },
+    { "name": "views", "dataType": "INTEGER" }
+  ],
+  "rows": [["video-1", "SHORTS", "0"]]
+}

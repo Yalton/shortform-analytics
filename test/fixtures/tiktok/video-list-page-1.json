@@ -1,0 +1,35 @@
+{
+  "data": {
+    "videos": [
+      {
+        "id": "video-1",
+        "create_time": 1756425600,
+        "duration": 30,
+        "view_count": 12000,
+        "like_count": 340,
+        "comment_count": 12,
+        "share_count": 8,
+        "share_url": "https://www.tiktok.com/@creator/video/video-1",
+        "cover_image_url": "https://cdn.example.test/cover-1.jpg",
+        "title": "First short",
+        "video_description": "A description"
+      },
+      {
+        "id": "video-2",
+        "create_time": 1756339200,
+        "duration": 240,
+        "view_count": 0,
+        "like_count": 0,
+        "comment_count": 0,
+        "share_count": 0,
+        "share_url": "https://www.tiktok.com/@creator/video/video-2",
+        "cover_image_url": "https://cdn.example.test/cover-2.jpg",
+        "title": "A long one",
+        "video_description": ""
+      }
+    ],
+    "cursor": 1756339200000,
+    "has_more": true
+  },
+  "error": { "code": "ok", "message": "", "log_id": "log-2" }
+}

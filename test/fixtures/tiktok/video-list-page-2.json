@@ -1,0 +1,22 @@
+{
+  "data": {
+    "videos": [
+      {
+        "id": "video-3",
+        "create_time": 1756252800,
+        "duration": 180,
+        "view_count": 500,
+        "like_count": 10,
+        "comment_count": 1,
+        "share_count": 0,
+        "share_url": "https://www.tiktok.com/@creator/video/video-3",
+        "cover_image_url": "https://cdn.example.test/cover-3.jpg",
+        "title": "Exactly at the boundary",
+        "video_description": ""
+      }
+    ],
+    "cursor": 1756252800000,
+    "has_more": false
+  },
+  "error": { "code": "ok", "message": "", "log_id": "log-3" }
+}

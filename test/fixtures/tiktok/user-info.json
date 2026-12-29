@@ -1,0 +1,13 @@
+{
+  "data": {
+    "user": {
+      "open_id": "open-id-1",
+      "union_id": "union-id-1",
+      "display_name": "Test Creator",
+      "avatar_url": "https://cdn.example.test/avatar.jpg",
+      "follower_count": 1234,
+      "video_count": 42
+    }
+  },
+  "error": { "code": "ok", "message": "", "log_id": "log-1" }
+}

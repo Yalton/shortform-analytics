@@ -1,0 +1,58 @@
+model {
+  extend sfa.web_ui {
+    app_shell = component 'App Shell' {
+      description 'React root mount, top-level navigation shell, and Vite bundler config.'
+      metadata {
+        source 'web/App.tsx, web/main.tsx, vite.config.ts'
+        entry 'web/main.tsx, vite.config.ts'
+      }
+    }
+
+    pages = component 'Dashboard Views' {
+      description 'Page-level React views for initial setup, local login, cross-platform overview, account analytics, and content leaderboard, plus the leaderboard CSV export builder.'
+      metadata {
+        source 'web/views, web/csv.ts'
+        entry 'web/views/Overview.tsx'
+      }
+    }
+
+    components = component 'UI Components' {
+      description 'Reusable dashboard widgets including account cards, audience comparison, sparklines, filter bar, content table, and detail drawer.'
+      metadata {
+        source 'web/components'
+        entry 'web/components/ContentTable.tsx'
+      }
+    }
+
+    formatting = component 'Display Formatters' {
+      description 'Locale-aware number and date formatters shared by views and widgets.'
+      metadata {
+        source 'web/format.ts'
+        entry 'web/format.ts'
+      }
+    }
+  }
+
+  // Static import relations within web_ui and shared types from api_server
+  sfa.web_ui.app_shell -[uses]-> sfa.web_ui.pages 'renders active route view'
+  sfa.web_ui.app_shell -[uses]-> sfa.web_ui.components 'renders shared UI widgets'
+  sfa.web_ui.app_shell -[uses]-> sfa.api_server.domain 'imports shared setup types'
+  sfa.web_ui.app_shell -[uses]-> sfa.api_server.services 'imports response DTO types'
+
+  sfa.web_ui.pages -[uses]-> sfa.web_ui.components 'composes view widgets'
+  sfa.web_ui.pages -[uses]-> sfa.web_ui.formatting 'formats metrics and dates'
+  sfa.web_ui.pages -[uses]-> sfa.api_server.domain 'imports metric catalog and setup types'
+  sfa.web_ui.pages -[uses]-> sfa.api_server.services 'imports overview, leaderboard, and analytics DTOs'
+
+  sfa.web_ui.components -[uses]-> sfa.web_ui.formatting 'formats metrics and dates'
+  sfa.web_ui.components -[uses]-> sfa.api_server.domain 'imports metric catalog definitions'
+  sfa.web_ui.components -[uses]-> sfa.api_server.services 'imports leaderboard and overview DTOs'
+
+  // Runtime HTTP API calls from browser UI to Fastify routes
+  sfa.web_ui.app_shell -[uses]-> sfa.api_server.routes 'fetches /api/* JSON endpoints over HTTP' {
+    metadata {
+      runtime 'yes'
+      source 'web/App.tsx'
+    }
+  }
+}

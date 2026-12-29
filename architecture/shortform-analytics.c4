@@ -1,0 +1,76 @@
+model {
+  postgres = database 'PostgreSQL (analytics-db)' {
+    description 'Local PostgreSQL 17 database storing users, sessions, encrypted OAuth tokens, accounts, content items, metric snapshots, and sync runs.'
+  }
+
+  instagram_api = external 'Instagram Graph API' {
+    description 'Meta Instagram Graph API and OAuth endpoints used for creator account connection and media insights.'
+  }
+
+  tiktok_api = external 'TikTok Display & Research API' {
+    description 'TikTok OAuth and video metrics endpoints used for creator account connection and video statistics.'
+  }
+
+  ntfy_service = external 'ntfy Alerting (Optional)' {
+    description 'Optional ntfy push notification server used to alert the operator when an account loses OAuth authorization.'
+  }
+
+  sfa = system 'shortform-analytics' {
+    #built
+    #type_web_service
+    description 'Private read-only short-form video analytics dashboard and 6-hour background sync worker for owned YouTube, Instagram, and TikTok channels.'
+    metadata {
+      repo 'shortform-analytics'
+      source 'README.md'
+    }
+
+    web_ui = container 'Web Dashboard (React/Vite)' {
+      #iface_web_ui
+      description 'Single-page React and Vite dashboard for setup, authentication, overview KPIs, account analytics, and content leaderboards.'
+      metadata {
+        source 'web'
+        entry 'web/main.tsx'
+      }
+    }
+
+    api_server = container 'API & Worker Runtime (Fastify/Node)' {
+      #iface_http_api
+      #iface_mcp_http
+      description 'Node.js 22 Fastify HTTP server (with Streamable HTTP /mcp endpoint), MCP stdio compatibility wrapper, and background sync worker backed by Drizzle ORM, PostgreSQL, and platform provider adapters.'
+      metadata {
+        source 'src'
+        entry 'src/server.ts'
+      }
+    }
+  }
+}
+
+views {
+  view sfa_overview of sfa {
+    title 'shortform-analytics — Container Overview'
+    description 'C3 container overview of shortform-analytics, PostgreSQL storage, and external social platform APIs.'
+    include sfa.*, postgres, youtube, instagram_api, tiktok_api
+    autoLayout LeftRight
+  }
+
+  view sfa_web_ui of sfa.web_ui {
+    title 'shortform-analytics — Web Dashboard Components'
+    description 'React/Vite dashboard shell, pages, shared UI components, and display formatters.'
+    include sfa.web_ui.*
+    autoLayout TopBottom
+  }
+
+  view sfa_api_server of sfa.api_server {
+    title 'shortform-analytics — API & Worker Core Components'
+    description 'Fastify server runtime, configuration, MCP server, HTTP routes, domain services, security, and repository layers.'
+    include sfa.api_server.runtime, sfa.api_server.config, sfa.api_server.mcp_server, sfa.api_server.routes, sfa.api_server.services, sfa.api_server.domain, sfa.api_server.security, sfa.api_server.repo, postgres
+    autoLayout TopBottom
+  }
+
+  view sfa_providers of sfa.api_server.providers {
+    title 'shortform-analytics — Platform Providers'
+    description 'Provider registry and YouTube, Instagram, TikTok, and mock adapters connecting to external APIs.'
+    include sfa.api_server.providers.*, youtube, instagram_api, tiktok_api
+    autoLayout LeftRight
+  }
+}

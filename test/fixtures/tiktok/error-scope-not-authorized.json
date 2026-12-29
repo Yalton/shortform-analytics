@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "scope_not_authorized",
+    "message": "The app has not been authorized for the video.list scope.",
+    "log_id": "log-4"
+  }
+}

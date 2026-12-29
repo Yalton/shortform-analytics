@@ -1,0 +1,19 @@
+{
+  "kind": "youtube#channelListResponse",
+  "items": [
+    {
+      "id": "channel-1",
+      "snippet": {
+        "title": "Studio Channel",
+        "customUrl": "@studiochannel",
+        "thumbnails": {
+          "high": { "url": "https://img/channel.jpg" }
+        }
+      },
+      "contentDetails": {
+        "relatedPlaylists": { "uploads": "uploads-playlist" }
+      },
+      "statistics": { "subscriberCount": "12" }
+    }
+  ]
+}

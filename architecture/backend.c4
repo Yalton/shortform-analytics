@@ -1,0 +1,132 @@
+model {
+  extend sfa.api_server {
+    runtime = component 'Server & Worker Entrypoints' {
+      description 'Boots analytics-web (Fastify HTTP server), analytics-worker (6-hour background sync worker), and runtime dependency wiring.'
+      metadata {
+        source 'src/server.ts, src/worker.ts, src/app.ts, src/runtime.ts, vitest.config.ts'
+        entry 'src/server.ts, src/worker.ts, vitest.config.ts'
+      }
+    }
+
+    config = component 'Runtime Configuration' {
+      description 'Environment configuration loader and validated runtime config type shared by entrypoints and the migration CLI.'
+      metadata {
+        source 'src/config.ts'
+        entry 'src/config.ts'
+      }
+    }
+
+    routes = component 'HTTP Routes' {
+      description 'Fastify REST endpoints for health checks, local auth, initial setup, provider OAuth callbacks, accounts, overview, and content queries.'
+      metadata {
+        source 'src/routes'
+        entry 'src/routes/accounts.ts'
+        interfaces 'http-api auth:session auth:token'
+        auth 'session: analytics_session HttpOnly cookie from POST /api/auth/login; token: Authorization Bearer READ_API_TOKEN, read-only routes only'
+        http_routes 'GET /health [public], GET /ready [public], GET /api/setup/status [public; includes providers when authenticated], POST /api/setup [public, bootstrap secret], POST /api/auth/login [public], POST /api/auth/logout [session], GET /api/auth/session [public], GET /api/accounts [session|token], GET /api/accounts/:accountId/analytics [session|token], POST /api/accounts/:accountId/sync [session], GET /api/content [session|token], GET /api/content/:contentId [session|token], GET /api/comments [session|token], GET /api/overview [session|token], GET /api/providers/:provider/connect/start [session], GET /api/providers/:provider/connect/callback [session], GET /api/youtube/connect/${path} [public redirect for start and callback], GET /api/setup/context [session], PUT /api/setup/providers/:provider [session], DELETE /api/setup/providers/:provider [session], POST /api/setup/initial-sync [session]'
+      }
+    }
+
+    services = component 'Domain Services' {
+      description 'Business logic for account analytics, content filtering, leaderboard ranking, overview aggregation, initial setup, auth, sync orchestration, and owner push alerts.'
+      metadata {
+        source 'src/services'
+        entry 'src/services/sync.ts'
+      }
+    }
+
+    domain = component 'Domain Model & Metrics' {
+      description 'Pure domain types, error classes, setup state helpers, and canonical metric catalog definitions.'
+      metadata {
+        source 'src/domain'
+        entry 'src/domain/metric-catalog.ts'
+      }
+    }
+
+    security = component 'Security & Crypto' {
+      description 'AES-256-GCM token encryption, scrypt password hashing, session token generation, and PKCE OAuth state validation.'
+      metadata {
+        source 'src/security'
+        entry 'src/security/crypto.ts'
+      }
+    }
+
+    repo = component 'Database Repositories & Schema' {
+      description 'Drizzle ORM PostgreSQL schema, analytics-db connection pool, migrations, advisory locks, and repository queries.'
+      metadata {
+        source 'src/db, drizzle.config.ts'
+        entry 'src/db/repositories.ts, drizzle.config.ts'
+      }
+    }
+
+    mcp_server = component 'MCP Server' {
+      description 'Read-only MCP stdio server for agents; calls the analytics HTTP API with the read API token.'
+      metadata {
+        source 'mcp/src'
+        entry 'mcp/src/server.ts'
+        interfaces 'mcp-stdio auth:token'
+        mcp_tools 'list_content, get_content, list_comments, account_analytics'
+      }
+    }
+
+    providers = component 'Platform Providers' {
+      description 'Provider registry and platform-specific OAuth, API clients, metric adapters, and mock fixtures for YouTube, Instagram, and TikTok.'
+      metadata {
+        source 'src/providers'
+        entry 'src/providers/registry.ts'
+      }
+    }
+  }
+
+  // Static import relations within api_server
+  sfa.api_server.runtime -[uses]-> sfa.api_server.config 'loads environment configuration'
+  sfa.api_server.runtime -[uses]-> sfa.api_server.routes 'registers Fastify routes'
+  sfa.api_server.runtime -[uses]-> sfa.api_server.services 'wires services and worker loop'
+  sfa.api_server.runtime -[uses]-> sfa.api_server.repo 'runs migrations and creates repositories'
+  sfa.api_server.runtime -[uses]-> sfa.api_server.providers.core 'registers provider adapters'
+  sfa.api_server.runtime -[uses]-> sfa.api_server.providers.youtube_adapter 'constructs YouTube client and OAuth'
+  sfa.api_server.runtime -[uses]-> sfa.api_server.providers.instagram_adapter 'constructs Instagram client and OAuth'
+  sfa.api_server.runtime -[uses]-> sfa.api_server.providers.tiktok_adapter 'constructs TikTok client and OAuth'
+  sfa.api_server.runtime -[uses]-> sfa.api_server.providers.mock 'wires mock provider fetchers'
+
+  sfa.api_server.routes -[uses]-> sfa.api_server.services 'dispatches route handlers'
+  sfa.api_server.routes -[uses]-> sfa.api_server.domain 'uses domain errors and setup types'
+  sfa.api_server.routes -[uses]-> sfa.api_server.providers.core 'looks up OAuth providers'
+
+  sfa.api_server.services -[uses]-> sfa.api_server.domain 'uses metric catalog, errors, and setup rules'
+  sfa.api_server.services -[uses]-> sfa.api_server.security 'hashes passwords, manages sessions, encrypts tokens'
+  sfa.api_server.services -[uses]-> sfa.api_server.providers.core 'uses provider contracts'
+
+  sfa.api_server.security -[uses]-> sfa.api_server.providers.core 'binds OAuth state to provider types'
+
+  sfa.api_server.repo -[uses]-> sfa.api_server.domain 'persists domain models and metric snapshots'
+  sfa.api_server.repo -[uses]-> sfa.api_server.services 'implements repository ports for services'
+  sfa.api_server.repo -[uses]-> sfa.api_server.security 'stores encrypted tokens and session hashes'
+  sfa.api_server.repo -[uses]-> sfa.api_server.providers.core 'persists provider connections'
+  sfa.api_server.repo -[uses]-> sfa.api_server.providers.youtube_adapter 'persists YouTube OAuth metadata'
+  sfa.api_server.repo -[uses]-> sfa.api_server.config 'migration CLI loads the database URL'
+
+  // Runtime relation from the MCP server to the HTTP API
+  sfa.api_server.mcp_server -[uses]-> sfa.api_server.routes 'reads /api/* with Bearer READ_API_TOKEN' {
+    metadata {
+      runtime 'yes'
+      source 'mcp/src/api.ts'
+    }
+  }
+
+  // Runtime relation to the optional ntfy alert server
+  sfa.api_server.services -[data]-> ntfy_service 'pushes one reconnect alert per account authorization outage' {
+    metadata {
+      runtime 'yes'
+      source 'src/services/alerts.ts'
+    }
+  }
+
+  // Runtime relation to PostgreSQL
+  sfa.api_server.repo -[data]-> postgres 'reads and writes snapshots, accounts, sessions, and advisory leases' {
+    metadata {
+      runtime 'yes'
+      source 'src/db/client.ts'
+    }
+  }
+}

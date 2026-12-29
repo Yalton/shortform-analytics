@@ -1,0 +1,2 @@
+ALTER TABLE "content_metric_snapshots" ADD COLUMN "views_per_day" double precision;--> statement-breakpoint
+ALTER TABLE "content_metric_snapshots" ADD COLUMN "likes_per_thousand_views" double precision;

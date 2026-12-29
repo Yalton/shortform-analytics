@@ -1,0 +1,16 @@
+{
+  "kind": "youtubeAnalytics#resultTable",
+  "columnHeaders": [
+    { "name": "video", "dataType": "STRING" },
+    { "name": "shares", "dataType": "INTEGER" },
+    { "name": "estimatedMinutesWatched", "dataType": "INTEGER" },
+    { "name": "averageViewDuration", "dataType": "INTEGER" },
+    { "name": "averageViewPercentage", "dataType": "FLOAT" },
+    { "name": "subscribersGained", "dataType": "INTEGER" },
+    { "name": "engagedViews", "dataType": "INTEGER" }
+  ],
+  "rows": [
+    ["video-1", 4, 120, 7, 62.5, 3, 50],
+    ["video-2", 0, 0, 0, 0, 0, 0]
+  ]
+}

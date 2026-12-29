@@ -1,0 +1,83 @@
+model {
+  extend sfa.api_server.providers {
+    core = component 'Provider Registry & Contracts' {
+      description 'Shared provider adapter interfaces, OAuth credential types, API version constants, and runtime provider registry.'
+      metadata {
+        source 'src/providers/registry.ts, src/providers/types.ts, src/providers/api-versions.ts'
+        entry 'src/providers/registry.ts'
+      }
+    }
+
+    youtube_adapter = component 'YouTube Provider' {
+      description 'Google OAuth PKCE flow, YouTube Data API v3 channel/upload discovery, Shorts classification, and YouTube Analytics API client.'
+      metadata {
+        source 'src/providers/youtube'
+        entry 'src/providers/youtube/adapter.ts'
+      }
+    }
+
+    instagram_adapter = component 'Instagram Provider' {
+      description 'Meta Instagram OAuth flow, Graph API client, and media insights adapter.'
+      metadata {
+        source 'src/providers/instagram'
+        entry 'src/providers/instagram/adapter.ts'
+      }
+    }
+
+    tiktok_adapter = component 'TikTok Provider' {
+      description 'TikTok OAuth PKCE flow, Display/Research API client, and video metric adapter.'
+      metadata {
+        source 'src/providers/tiktok'
+        entry 'src/providers/tiktok/adapter.ts'
+      }
+    }
+
+    mock = component 'Mock Provider Fixtures' {
+      description 'Deterministic mock fetchers and fabricated fixtures for Instagram and TikTok development and testing.'
+      metadata {
+        source 'src/providers/mock'
+        entry 'src/providers/mock/fetcher.ts'
+      }
+    }
+  }
+
+  // Static import relations for providers
+  sfa.api_server.providers.youtube_adapter -[uses]-> sfa.api_server.providers.core 'implements provider adapter contract'
+  sfa.api_server.providers.youtube_adapter -[uses]-> sfa.api_server.domain 'maps YouTube metrics and errors'
+  sfa.api_server.providers.youtube_adapter -[uses]-> sfa.api_server.security 'encrypts OAuth tokens and validates PKCE state'
+  sfa.api_server.providers.youtube_adapter -[uses]-> sfa.api_server.services 'reports sync payloads'
+
+  sfa.api_server.providers.instagram_adapter -[uses]-> sfa.api_server.providers.core 'implements provider adapter contract'
+  sfa.api_server.providers.instagram_adapter -[uses]-> sfa.api_server.domain 'maps Instagram metrics and errors'
+  sfa.api_server.providers.instagram_adapter -[uses]-> sfa.api_server.security 'encrypts OAuth tokens and validates state'
+  sfa.api_server.providers.instagram_adapter -[uses]-> sfa.api_server.services 'reports sync payloads'
+
+  sfa.api_server.providers.tiktok_adapter -[uses]-> sfa.api_server.providers.core 'implements provider adapter contract'
+  sfa.api_server.providers.tiktok_adapter -[uses]-> sfa.api_server.domain 'maps TikTok metrics and errors'
+  sfa.api_server.providers.tiktok_adapter -[uses]-> sfa.api_server.security 'encrypts OAuth tokens and validates PKCE state'
+  sfa.api_server.providers.tiktok_adapter -[uses]-> sfa.api_server.services 'reports sync payloads'
+
+  sfa.api_server.providers.mock -[uses]-> sfa.api_server.providers.instagram_adapter 'shapes mock Instagram API responses'
+
+  // Runtime relations to external platform APIs
+  sfa.api_server.providers.youtube_adapter -[data]-> youtube 'OAuth, YouTube Data API v3, and YouTube Analytics API' {
+    metadata {
+      runtime 'yes'
+      source 'src/providers/youtube/api.ts'
+    }
+  }
+
+  sfa.api_server.providers.instagram_adapter -[data]-> instagram_api 'Instagram Graph API and OAuth' {
+    metadata {
+      runtime 'yes'
+      source 'src/providers/instagram/api.ts'
+    }
+  }
+
+  sfa.api_server.providers.tiktok_adapter -[data]-> tiktok_api 'TikTok Display & Research API and OAuth' {
+    metadata {
+      runtime 'yes'
+      source 'src/providers/tiktok/api.ts'
+    }
+  }
+}

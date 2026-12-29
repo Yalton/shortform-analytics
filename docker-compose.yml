@@ -1,0 +1,95 @@
+# The project name is pinned so the Postgres volume stays
+# shortform-analytics_analytics-db-data whatever directory the checkout lives
+# in. Changing it would make Compose create a new, empty database volume.
+name: shortform-analytics
+
+services:
+  analytics-web:
+    build: .
+    container_name: analytics-web
+    restart: unless-stopped
+    environment:
+      APP_BASE_URL: "${APP_BASE_URL:-http://localhost:5010}"
+      PORT: "5010"
+      DATABASE_URL: "${DATABASE_URL:-postgresql://${POSTGRES_USER:-analytics}:${POSTGRES_PASSWORD:-analytics-dev-password}@analytics-db:5432/${POSTGRES_DB:-analytics}}"
+      TOKEN_ENCRYPTION_KEY: "${TOKEN_ENCRYPTION_KEY:?Set TOKEN_ENCRYPTION_KEY in .env}"
+      BOOTSTRAP_SECRET: "${BOOTSTRAP_SECRET:?Set BOOTSTRAP_SECRET in .env}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      READ_API_TOKEN: "${READ_API_TOKEN:?Set READ_API_TOKEN in .env}"
+      SYNC_INTERVAL_MS: "${SYNC_INTERVAL_MS:-21600000}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      YOUTUBE_API_KEY: "${YOUTUBE_API_KEY:-}"
+      GOOGLE_REDIRECT_URI: "${GOOGLE_REDIRECT_URI:-http://localhost:5010/api/youtube/connect/callback}"
+      TIKTOK_CLIENT_KEY: "${TIKTOK_CLIENT_KEY:-}"
+      TIKTOK_CLIENT_SECRET: "${TIKTOK_CLIENT_SECRET:-}"
+      TIKTOK_REDIRECT_URI: "${TIKTOK_REDIRECT_URI:-}"
+      TIKTOK_MOCK: "${TIKTOK_MOCK:-}"
+      INSTAGRAM_CLIENT_ID: "${INSTAGRAM_CLIENT_ID:-}"
+      INSTAGRAM_CLIENT_SECRET: "${INSTAGRAM_CLIENT_SECRET:-}"
+      INSTAGRAM_REDIRECT_URI: "${INSTAGRAM_REDIRECT_URI:-}"
+      INSTAGRAM_MOCK: "${INSTAGRAM_MOCK:-}"
+      NTFY_URL: "${NTFY_URL:-}"
+      NTFY_TOPIC: "${NTFY_TOPIC:-}"
+      NTFY_TOKEN: "${NTFY_TOKEN:-}"
+    ports:
+      - "${ANALYTICS_BIND_ADDRESS:-0.0.0.0}:${ANALYTICS_PORT:-5010}:5010"
+    depends_on:
+      analytics-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5010/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  analytics-worker:
+    build: .
+    container_name: analytics-worker
+    restart: unless-stopped
+    environment:
+      APP_BASE_URL: "${APP_BASE_URL:-http://localhost:5010}"
+      PORT: "5010"
+      DATABASE_URL: "${DATABASE_URL:-postgresql://${POSTGRES_USER:-analytics}:${POSTGRES_PASSWORD:-analytics-dev-password}@analytics-db:5432/${POSTGRES_DB:-analytics}}"
+      TOKEN_ENCRYPTION_KEY: "${TOKEN_ENCRYPTION_KEY:?Set TOKEN_ENCRYPTION_KEY in .env}"
+      BOOTSTRAP_SECRET: "${BOOTSTRAP_SECRET:?Set BOOTSTRAP_SECRET in .env}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      SYNC_INTERVAL_MS: "${SYNC_INTERVAL_MS:-21600000}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      YOUTUBE_API_KEY: "${YOUTUBE_API_KEY:-}"
+      GOOGLE_REDIRECT_URI: "${GOOGLE_REDIRECT_URI:-http://localhost:5010/api/youtube/connect/callback}"
+      TIKTOK_CLIENT_KEY: "${TIKTOK_CLIENT_KEY:-}"
+      TIKTOK_CLIENT_SECRET: "${TIKTOK_CLIENT_SECRET:-}"
+      TIKTOK_REDIRECT_URI: "${TIKTOK_REDIRECT_URI:-}"
+      TIKTOK_MOCK: "${TIKTOK_MOCK:-}"
+      INSTAGRAM_CLIENT_ID: "${INSTAGRAM_CLIENT_ID:-}"
+      INSTAGRAM_CLIENT_SECRET: "${INSTAGRAM_CLIENT_SECRET:-}"
+      INSTAGRAM_REDIRECT_URI: "${INSTAGRAM_REDIRECT_URI:-}"
+      INSTAGRAM_MOCK: "${INSTAGRAM_MOCK:-}"
+      NTFY_URL: "${NTFY_URL:-}"
+      NTFY_TOPIC: "${NTFY_TOPIC:-}"
+      NTFY_TOKEN: "${NTFY_TOKEN:-}"
+    command: ["node", "dist/src/worker.js"]
+    depends_on:
+      analytics-db:
+        condition: service_healthy
+
+  analytics-db:
+    image: postgres:17-alpine
+    container_name: analytics-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-analytics}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-analytics-dev-password}"
+      POSTGRES_DB: "${POSTGRES_DB:-analytics}"
+    volumes:
+      - analytics-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-analytics} -d ${POSTGRES_DB:-analytics}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  analytics-db-data:

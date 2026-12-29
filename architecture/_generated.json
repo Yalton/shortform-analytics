@@ -1,0 +1,2229 @@
+{
+  "schema_version": 2,
+  "compose": {
+    "file": "docker-compose.yml",
+    "services": [
+      {
+        "name": "analytics-web",
+        "container_name": "analytics-web",
+        "image": "",
+        "ports": [
+          "${ANALYTICS_PORT:-5010}:5010"
+        ],
+        "command": null,
+        "depends_on": [
+          "analytics-db"
+        ],
+        "source": "docker-compose.yml:2"
+      },
+      {
+        "name": "analytics-worker",
+        "container_name": "analytics-worker",
+        "image": "",
+        "ports": [],
+        "command": [
+          "npm",
+          "run",
+          "start:worker"
+        ],
+        "depends_on": [
+          "analytics-db"
+        ],
+        "source": "docker-compose.yml:37"
+      },
+      {
+        "name": "analytics-db",
+        "container_name": "analytics-db",
+        "image": "postgres:17-alpine",
+        "ports": [],
+        "command": null,
+        "depends_on": [],
+        "source": "docker-compose.yml:29"
+      }
+    ]
+  },
+  "typescript": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/accounts",
+        "source": "src/routes/accounts.ts:18"
+      },
+      {
+        "method": "GET",
+        "path": "/api/accounts/:accountId/analytics",
+        "source": "src/routes/accounts.ts:24"
+      },
+      {
+        "method": "POST",
+        "path": "/api/accounts/:accountId/sync",
+        "source": "src/routes/accounts.ts:51"
+      },
+      {
+        "method": "GET",
+        "path": "/api/setup/status",
+        "source": "src/routes/auth.ts:30"
+      },
+      {
+        "method": "POST",
+        "path": "/api/setup",
+        "source": "src/routes/auth.ts:34"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "source": "src/routes/auth.ts:57"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "source": "src/routes/auth.ts:80"
+      },
+      {
+        "method": "GET",
+        "path": "/api/auth/session",
+        "source": "src/routes/auth.ts:86"
+      },
+      {
+        "method": "GET",
+        "path": "/api/content",
+        "source": "src/routes/content.ts:15"
+      },
+      {
+        "method": "GET",
+        "path": "/api/content/:contentId",
+        "source": "src/routes/content.ts:40"
+      },
+      {
+        "method": "GET",
+        "path": "/health",
+        "source": "src/routes/health.ts:8"
+      },
+      {
+        "method": "GET",
+        "path": "/ready",
+        "source": "src/routes/health.ts:10"
+      },
+      {
+        "method": "GET",
+        "path": "/api/overview",
+        "source": "src/routes/overview.ts:11"
+      },
+      {
+        "method": "GET",
+        "path": "/api/providers/:provider/connect/start",
+        "source": "src/routes/providers.ts:17"
+      },
+      {
+        "method": "GET",
+        "path": "/api/providers/:provider/connect/callback",
+        "source": "src/routes/providers.ts:26"
+      },
+      {
+        "method": "GET",
+        "path": "/api/youtube/connect/${path}",
+        "source": "src/routes/providers.ts:47"
+      },
+      {
+        "method": "GET",
+        "path": "/api/setup/context",
+        "source": "src/routes/setup.ts:12"
+      },
+      {
+        "method": "POST",
+        "path": "/api/setup/initial-sync",
+        "source": "src/routes/setup.ts:18"
+      }
+    ],
+    "tables": [
+      {
+        "name": "local_users",
+        "source": "src/db/schema.ts:21"
+      },
+      {
+        "name": "local_sessions",
+        "source": "src/db/schema.ts:32"
+      },
+      {
+        "name": "oauth_states",
+        "source": "src/db/schema.ts:46"
+      },
+      {
+        "name": "provider_connections",
+        "source": "src/db/schema.ts:60"
+      },
+      {
+        "name": "accounts",
+        "source": "src/db/schema.ts:84"
+      },
+      {
+        "name": "content_items",
+        "source": "src/db/schema.ts:115"
+      },
+      {
+        "name": "content_metric_snapshots",
+        "source": "src/db/schema.ts:147"
+      },
+      {
+        "name": "account_metric_snapshots",
+        "source": "src/db/schema.ts:175"
+      },
+      {
+        "name": "sync_runs",
+        "source": "src/db/schema.ts:193"
+      }
+    ],
+    "mcp_tools": [
+      {
+        "name": "list_content",
+        "source": "mcp/src/server.ts:18"
+      },
+      {
+        "name": "get_content",
+        "source": "mcp/src/server.ts:51"
+      },
+      {
+        "name": "account_analytics",
+        "source": "mcp/src/server.ts:67"
+      }
+    ],
+    "mcp_transports": [
+      {
+        "kind": "stdio",
+        "source": "mcp/src/server.ts:88"
+      }
+    ],
+    "mcp_transport_kinds": [
+      "stdio"
+    ]
+  },
+  "interfaces": {
+    "http_routes": [
+      {
+        "method": "GET",
+        "path": "/api/accounts",
+        "source": "src/routes/accounts.ts:18",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/accounts/:accountId/analytics",
+        "source": "src/routes/accounts.ts:24",
+        "framework": "express"
+      },
+      {
+        "method": "POST",
+        "path": "/api/accounts/:accountId/sync",
+        "source": "src/routes/accounts.ts:51",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/setup/status",
+        "source": "src/routes/auth.ts:30",
+        "framework": "express"
+      },
+      {
+        "method": "POST",
+        "path": "/api/setup",
+        "source": "src/routes/auth.ts:34",
+        "framework": "express"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "source": "src/routes/auth.ts:57",
+        "framework": "express"
+      },
+      {
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "source": "src/routes/auth.ts:80",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/auth/session",
+        "source": "src/routes/auth.ts:86",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/content",
+        "source": "src/routes/content.ts:15",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/content/:contentId",
+        "source": "src/routes/content.ts:40",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/health",
+        "source": "src/routes/health.ts:8",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/ready",
+        "source": "src/routes/health.ts:10",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/overview",
+        "source": "src/routes/overview.ts:11",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/providers/:provider/connect/start",
+        "source": "src/routes/providers.ts:17",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/providers/:provider/connect/callback",
+        "source": "src/routes/providers.ts:26",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/youtube/connect/${path}",
+        "source": "src/routes/providers.ts:47",
+        "framework": "express"
+      },
+      {
+        "method": "GET",
+        "path": "/api/setup/context",
+        "source": "src/routes/setup.ts:12",
+        "framework": "express"
+      },
+      {
+        "method": "POST",
+        "path": "/api/setup/initial-sync",
+        "source": "src/routes/setup.ts:18",
+        "framework": "express"
+      }
+    ],
+    "mcp_tools": [
+      {
+        "name": "list_content",
+        "source": "mcp/src/server.ts:18",
+        "framework": "ts-mcp"
+      },
+      {
+        "name": "get_content",
+        "source": "mcp/src/server.ts:51",
+        "framework": "ts-mcp"
+      },
+      {
+        "name": "account_analytics",
+        "source": "mcp/src/server.ts:67",
+        "framework": "ts-mcp"
+      }
+    ],
+    "cli_commands": []
+  },
+  "modules": [
+    {
+      "path": "drizzle.config.ts",
+      "lines": 12,
+      "language": "typescript",
+      "complexity": 3
+    },
+    {
+      "path": "mcp/src/api.ts",
+      "lines": 73,
+      "language": "typescript",
+      "complexity": 50
+    },
+    {
+      "path": "mcp/src/server.ts",
+      "lines": 88,
+      "language": "typescript",
+      "complexity": 21
+    },
+    {
+      "path": "src/app.ts",
+      "lines": 71,
+      "language": "typescript",
+      "complexity": 14
+    },
+    {
+      "path": "src/config.ts",
+      "lines": 68,
+      "language": "typescript",
+      "complexity": 37
+    },
+    {
+      "path": "src/db/client.ts",
+      "lines": 14,
+      "language": "typescript",
+      "complexity": 1
+    },
+    {
+      "path": "src/db/migrate.ts",
+      "lines": 53,
+      "language": "typescript",
+      "complexity": 9
+    },
+    {
+      "path": "src/db/repositories.ts",
+      "lines": 1219,
+      "language": "typescript",
+      "complexity": 229
+    },
+    {
+      "path": "src/db/schema.ts",
+      "lines": 213,
+      "language": "typescript",
+      "complexity": 1
+    },
+    {
+      "path": "src/domain/errors.ts",
+      "lines": 73,
+      "language": "typescript",
+      "complexity": 14
+    },
+    {
+      "path": "src/domain/metric-catalog.ts",
+      "lines": 199,
+      "language": "typescript",
+      "complexity": 5
+    },
+    {
+      "path": "src/domain/metrics.ts",
+      "lines": 62,
+      "language": "typescript",
+      "complexity": 17
+    },
+    {
+      "path": "src/domain/setup.ts",
+      "lines": 28,
+      "language": "typescript",
+      "complexity": 14
+    },
+    {
+      "path": "src/providers/api-versions.ts",
+      "lines": 17,
+      "language": "typescript",
+      "complexity": 1
+    },
+    {
+      "path": "src/providers/instagram/adapter.ts",
+      "lines": 298,
+      "language": "typescript",
+      "complexity": 46
+    },
+    {
+      "path": "src/providers/instagram/api.ts",
+      "lines": 268,
+      "language": "typescript",
+      "complexity": 90
+    },
+    {
+      "path": "src/providers/instagram/oauth.ts",
+      "lines": 327,
+      "language": "typescript",
+      "complexity": 55
+    },
+    {
+      "path": "src/providers/mock/fetcher.ts",
+      "lines": 34,
+      "language": "typescript",
+      "complexity": 8
+    },
+    {
+      "path": "src/providers/mock/instagram.ts",
+      "lines": 251,
+      "language": "typescript",
+      "complexity": 16
+    },
+    {
+      "path": "src/providers/mock/tiktok.ts",
+      "lines": 182,
+      "language": "typescript",
+      "complexity": 13
+    },
+    {
+      "path": "src/providers/mock/types.ts",
+      "lines": 16,
+      "language": "typescript",
+      "complexity": 2
+    },
+    {
+      "path": "src/providers/registry.ts",
+      "lines": 57,
+      "language": "typescript",
+      "complexity": 5
+    },
+    {
+      "path": "src/providers/tiktok/adapter.ts",
+      "lines": 181,
+      "language": "typescript",
+      "complexity": 28
+    },
+    {
+      "path": "src/providers/tiktok/api.ts",
+      "lines": 207,
+      "language": "typescript",
+      "complexity": 67
+    },
+    {
+      "path": "src/providers/tiktok/oauth.ts",
+      "lines": 294,
+      "language": "typescript",
+      "complexity": 58
+    },
+    {
+      "path": "src/providers/types.ts",
+      "lines": 114,
+      "language": "typescript",
+      "complexity": 4
+    },
+    {
+      "path": "src/providers/youtube/adapter.ts",
+      "lines": 260,
+      "language": "typescript",
+      "complexity": 88
+    },
+    {
+      "path": "src/providers/youtube/api.ts",
+      "lines": 371,
+      "language": "typescript",
+      "complexity": 99
+    },
+    {
+      "path": "src/providers/youtube/oauth.ts",
+      "lines": 236,
+      "language": "typescript",
+      "complexity": 44
+    },
+    {
+      "path": "src/routes/accounts.ts",
+      "lines": 59,
+      "language": "typescript",
+      "complexity": 13
+    },
+    {
+      "path": "src/routes/auth.ts",
+      "lines": 141,
+      "language": "typescript",
+      "complexity": 33
+    },
+    {
+      "path": "src/routes/content.ts",
+      "lines": 55,
+      "language": "typescript",
+      "complexity": 12
+    },
+    {
+      "path": "src/routes/health.ts",
+      "lines": 17,
+      "language": "typescript",
+      "complexity": 2
+    },
+    {
+      "path": "src/routes/overview.ts",
+      "lines": 19,
+      "language": "typescript",
+      "complexity": 4
+    },
+    {
+      "path": "src/routes/providers.ts",
+      "lines": 53,
+      "language": "typescript",
+      "complexity": 15
+    },
+    {
+      "path": "src/routes/setup.ts",
+      "lines": 42,
+      "language": "typescript",
+      "complexity": 7
+    },
+    {
+      "path": "src/runtime.ts",
+      "lines": 391,
+      "language": "typescript",
+      "complexity": 46
+    },
+    {
+      "path": "src/security/crypto.ts",
+      "lines": 53,
+      "language": "typescript",
+      "complexity": 5
+    },
+    {
+      "path": "src/security/oauth-state.ts",
+      "lines": 53,
+      "language": "typescript",
+      "complexity": 3
+    },
+    {
+      "path": "src/security/passwords.ts",
+      "lines": 57,
+      "language": "typescript",
+      "complexity": 6
+    },
+    {
+      "path": "src/security/sessions.ts",
+      "lines": 15,
+      "language": "typescript",
+      "complexity": 1
+    },
+    {
+      "path": "src/server.ts",
+      "lines": 30,
+      "language": "typescript",
+      "complexity": 4
+    },
+    {
+      "path": "src/services/account-analytics.ts",
+      "lines": 317,
+      "language": "typescript",
+      "complexity": 91
+    },
+    {
+      "path": "src/services/auth.ts",
+      "lines": 119,
+      "language": "typescript",
+      "complexity": 18
+    },
+    {
+      "path": "src/services/content-query.ts",
+      "lines": 141,
+      "language": "typescript",
+      "complexity": 44
+    },
+    {
+      "path": "src/services/leaderboard.ts",
+      "lines": 123,
+      "language": "typescript",
+      "complexity": 18
+    },
+    {
+      "path": "src/services/overview.ts",
+      "lines": 358,
+      "language": "typescript",
+      "complexity": 58
+    },
+    {
+      "path": "src/services/setup.ts",
+      "lines": 72,
+      "language": "typescript",
+      "complexity": 18
+    },
+    {
+      "path": "src/services/sync.ts",
+      "lines": 393,
+      "language": "typescript",
+      "complexity": 59
+    },
+    {
+      "path": "src/worker.ts",
+      "lines": 67,
+      "language": "typescript",
+      "complexity": 10
+    },
+    {
+      "path": "vite.config.ts",
+      "lines": 11,
+      "language": "typescript",
+      "complexity": 1
+    },
+    {
+      "path": "vitest.config.ts",
+      "lines": 10,
+      "language": "typescript",
+      "complexity": 1
+    },
+    {
+      "path": "web/App.tsx",
+      "lines": 429,
+      "language": "typescript",
+      "complexity": 88
+    },
+    {
+      "path": "web/components/AccountCard.tsx",
+      "lines": 35,
+      "language": "typescript",
+      "complexity": 4
+    },
+    {
+      "path": "web/components/AudienceComparison.tsx",
+      "lines": 106,
+      "language": "typescript",
+      "complexity": 27
+    },
+    {
+      "path": "web/components/ContentDetailPanel.tsx",
+      "lines": 172,
+      "language": "typescript",
+      "complexity": 37
+    },
+    {
+      "path": "web/components/ContentTable.tsx",
+      "lines": 254,
+      "language": "typescript",
+      "complexity": 59
+    },
+    {
+      "path": "web/components/FilterBar.tsx",
+      "lines": 90,
+      "language": "typescript",
+      "complexity": 18
+    },
+    {
+      "path": "web/components/OverviewSummaryStrip.tsx",
+      "lines": 42,
+      "language": "typescript",
+      "complexity": 6
+    },
+    {
+      "path": "web/components/RateSparkline.tsx",
+      "lines": 173,
+      "language": "typescript",
+      "complexity": 42
+    },
+    {
+      "path": "web/components/TopContentList.tsx",
+      "lines": 117,
+      "language": "typescript",
+      "complexity": 30
+    },
+    {
+      "path": "web/csv.ts",
+      "lines": 105,
+      "language": "typescript",
+      "complexity": 23
+    },
+    {
+      "path": "web/format.ts",
+      "lines": 13,
+      "language": "typescript",
+      "complexity": 5
+    },
+    {
+      "path": "web/main.tsx",
+      "lines": 11,
+      "language": "typescript",
+      "complexity": 1
+    },
+    {
+      "path": "web/views/AccountAnalytics.tsx",
+      "lines": 145,
+      "language": "typescript",
+      "complexity": 52
+    },
+    {
+      "path": "web/views/Auth.tsx",
+      "lines": 39,
+      "language": "typescript",
+      "complexity": 6
+    },
+    {
+      "path": "web/views/Leaderboard.tsx",
+      "lines": 80,
+      "language": "typescript",
+      "complexity": 4
+    },
+    {
+      "path": "web/views/Overview.tsx",
+      "lines": 156,
+      "language": "typescript",
+      "complexity": 28
+    },
+    {
+      "path": "web/views/Setup.tsx",
+      "lines": 245,
+      "language": "typescript",
+      "complexity": 41
+    }
+  ],
+  "edges": [
+    {
+      "from": "drizzle.config.ts",
+      "to": "drizzle-kit",
+      "source": "drizzle.config.ts:1"
+    },
+    {
+      "from": "mcp/src/api.ts",
+      "to": "node:fs",
+      "source": "mcp/src/api.ts:1"
+    },
+    {
+      "from": "mcp/src/api.ts",
+      "to": "node:os",
+      "source": "mcp/src/api.ts:2"
+    },
+    {
+      "from": "mcp/src/api.ts",
+      "to": "node:path",
+      "source": "mcp/src/api.ts:3"
+    },
+    {
+      "from": "mcp/src/server.ts",
+      "to": "@modelcontextprotocol/sdk/server/mcp.js",
+      "source": "mcp/src/server.ts:2"
+    },
+    {
+      "from": "mcp/src/server.ts",
+      "to": "@modelcontextprotocol/sdk/server/stdio.js",
+      "source": "mcp/src/server.ts:3"
+    },
+    {
+      "from": "mcp/src/server.ts",
+      "to": "mcp/src/api.ts",
+      "source": "mcp/src/server.ts:5"
+    },
+    {
+      "from": "mcp/src/server.ts",
+      "to": "zod",
+      "source": "mcp/src/server.ts:4"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "@fastify/cookie",
+      "source": "src/app.ts:1"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "@fastify/static",
+      "source": "src/app.ts:2"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "fastify",
+      "source": "src/app.ts:3"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/providers/registry.ts",
+      "source": "src/app.ts:19"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/routes/accounts.ts",
+      "source": "src/app.ts:13"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/routes/auth.ts",
+      "source": "src/app.ts:6"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/routes/content.ts",
+      "source": "src/app.ts:14"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/routes/health.ts",
+      "source": "src/app.ts:5"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/routes/overview.ts",
+      "source": "src/app.ts:15"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/routes/providers.ts",
+      "source": "src/app.ts:10"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/routes/setup.ts",
+      "source": "src/app.ts:17"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/services/leaderboard.ts",
+      "source": "src/app.ts:16"
+    },
+    {
+      "from": "src/app.ts",
+      "to": "src/services/setup.ts",
+      "source": "src/app.ts:18"
+    },
+    {
+      "from": "src/db/client.ts",
+      "to": "drizzle-orm/node-postgres",
+      "source": "src/db/client.ts:1"
+    },
+    {
+      "from": "src/db/client.ts",
+      "to": "pg",
+      "source": "src/db/client.ts:2"
+    },
+    {
+      "from": "src/db/client.ts",
+      "to": "src/db/schema.ts",
+      "source": "src/db/client.ts:4"
+    },
+    {
+      "from": "src/db/migrate.ts",
+      "to": "drizzle-orm/node-postgres",
+      "source": "src/db/migrate.ts:5"
+    },
+    {
+      "from": "src/db/migrate.ts",
+      "to": "drizzle-orm/node-postgres/migrator",
+      "source": "src/db/migrate.ts:4"
+    },
+    {
+      "from": "src/db/migrate.ts",
+      "to": "node:path",
+      "source": "src/db/migrate.ts:1"
+    },
+    {
+      "from": "src/db/migrate.ts",
+      "to": "node:url",
+      "source": "src/db/migrate.ts:2"
+    },
+    {
+      "from": "src/db/migrate.ts",
+      "to": "pg",
+      "source": "src/db/migrate.ts:6"
+    },
+    {
+      "from": "src/db/migrate.ts",
+      "to": "src/config.ts",
+      "source": "src/db/migrate.ts:8"
+    },
+    {
+      "from": "src/db/migrate.ts",
+      "to": "src/db/client.ts",
+      "source": "src/db/migrate.ts:12"
+    },
+    {
+      "from": "src/db/migrate.ts",
+      "to": "src/db/client.ts",
+      "source": "src/db/migrate.ts:9"
+    },
+    {
+      "from": "src/db/migrate.ts",
+      "to": "src/db/schema.ts",
+      "source": "src/db/migrate.ts:10"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "drizzle-orm",
+      "source": "src/db/repositories.ts:1"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "drizzle-orm/node-postgres",
+      "source": "src/db/repositories.ts:17"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "pg",
+      "source": "src/db/repositories.ts:18"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/db/client.ts",
+      "source": "src/db/repositories.ts:58"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/db/schema.ts",
+      "source": "src/db/repositories.ts:59"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/db/schema.ts",
+      "source": "src/db/repositories.ts:70"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/db/repositories.ts:22"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/domain/metric-catalog.ts",
+      "source": "src/db/repositories.ts:20"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/domain/metrics.ts",
+      "source": "src/db/repositories.ts:21"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/domain/setup.ts",
+      "source": "src/db/repositories.ts:23"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/providers/api-versions.ts",
+      "source": "src/db/repositories.ts:32"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/providers/registry.ts",
+      "source": "src/db/repositories.ts:31"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/db/repositories.ts:24"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/providers/youtube/oauth.ts",
+      "source": "src/db/repositories.ts:33"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/security/crypto.ts",
+      "source": "src/db/repositories.ts:35"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/security/oauth-state.ts",
+      "source": "src/db/repositories.ts:34"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/security/sessions.ts",
+      "source": "src/db/repositories.ts:36"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/services/account-analytics.ts",
+      "source": "src/db/repositories.ts:57"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/services/auth.ts",
+      "source": "src/db/repositories.ts:37"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/services/content-query.ts",
+      "source": "src/db/repositories.ts:38"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/services/content-query.ts",
+      "source": "src/db/repositories.ts:39"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/services/leaderboard.ts",
+      "source": "src/db/repositories.ts:40"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/services/overview.ts",
+      "source": "src/db/repositories.ts:50"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/services/overview.ts",
+      "source": "src/db/repositories.ts:51"
+    },
+    {
+      "from": "src/db/repositories.ts",
+      "to": "src/services/sync.ts",
+      "source": "src/db/repositories.ts:56"
+    },
+    {
+      "from": "src/db/schema.ts",
+      "to": "drizzle-orm",
+      "source": "src/db/schema.ts:1"
+    },
+    {
+      "from": "src/db/schema.ts",
+      "to": "drizzle-orm/pg-core",
+      "source": "src/db/schema.ts:2"
+    },
+    {
+      "from": "src/providers/api-versions.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/providers/api-versions.ts:1"
+    },
+    {
+      "from": "src/providers/instagram/adapter.ts",
+      "to": "src/domain/metric-catalog.ts",
+      "source": "src/providers/instagram/adapter.ts:1"
+    },
+    {
+      "from": "src/providers/instagram/adapter.ts",
+      "to": "src/domain/metrics.ts",
+      "source": "src/providers/instagram/adapter.ts:2"
+    },
+    {
+      "from": "src/providers/instagram/adapter.ts",
+      "to": "src/providers/instagram/api.ts",
+      "source": "src/providers/instagram/adapter.ts:12"
+    },
+    {
+      "from": "src/providers/instagram/adapter.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/providers/instagram/adapter.ts:3"
+    },
+    {
+      "from": "src/providers/instagram/api.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/providers/instagram/api.ts:1"
+    },
+    {
+      "from": "src/providers/instagram/oauth.ts",
+      "to": "node:crypto",
+      "source": "src/providers/instagram/oauth.ts:1"
+    },
+    {
+      "from": "src/providers/instagram/oauth.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/providers/instagram/oauth.ts:3"
+    },
+    {
+      "from": "src/providers/instagram/oauth.ts",
+      "to": "src/providers/instagram/api.ts",
+      "source": "src/providers/instagram/oauth.ts:11"
+    },
+    {
+      "from": "src/providers/instagram/oauth.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/providers/instagram/oauth.ts:10"
+    },
+    {
+      "from": "src/providers/instagram/oauth.ts",
+      "to": "src/security/crypto.ts",
+      "source": "src/providers/instagram/oauth.ts:4"
+    },
+    {
+      "from": "src/providers/instagram/oauth.ts",
+      "to": "src/security/oauth-state.ts",
+      "source": "src/providers/instagram/oauth.ts:5"
+    },
+    {
+      "from": "src/providers/instagram/oauth.ts",
+      "to": "src/services/sync.ts",
+      "source": "src/providers/instagram/oauth.ts:9"
+    },
+    {
+      "from": "src/providers/mock/fetcher.ts",
+      "to": "src/providers/mock/types.ts",
+      "source": "src/providers/mock/fetcher.ts:1"
+    },
+    {
+      "from": "src/providers/mock/instagram.ts",
+      "to": "src/providers/instagram/api.ts",
+      "source": "src/providers/mock/instagram.ts:1"
+    },
+    {
+      "from": "src/providers/mock/instagram.ts",
+      "to": "src/providers/mock/tiktok.ts",
+      "source": "src/providers/mock/instagram.ts:3"
+    },
+    {
+      "from": "src/providers/mock/instagram.ts",
+      "to": "src/providers/mock/types.ts",
+      "source": "src/providers/mock/instagram.ts:2"
+    },
+    {
+      "from": "src/providers/mock/tiktok.ts",
+      "to": "src/providers/mock/types.ts",
+      "source": "src/providers/mock/tiktok.ts:1"
+    },
+    {
+      "from": "src/providers/registry.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/providers/registry.ts:1"
+    },
+    {
+      "from": "src/providers/tiktok/adapter.ts",
+      "to": "src/domain/metric-catalog.ts",
+      "source": "src/providers/tiktok/adapter.ts:1"
+    },
+    {
+      "from": "src/providers/tiktok/adapter.ts",
+      "to": "src/domain/metrics.ts",
+      "source": "src/providers/tiktok/adapter.ts:2"
+    },
+    {
+      "from": "src/providers/tiktok/adapter.ts",
+      "to": "src/providers/tiktok/api.ts",
+      "source": "src/providers/tiktok/adapter.ts:10"
+    },
+    {
+      "from": "src/providers/tiktok/adapter.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/providers/tiktok/adapter.ts:3"
+    },
+    {
+      "from": "src/providers/tiktok/api.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/providers/tiktok/api.ts:1"
+    },
+    {
+      "from": "src/providers/tiktok/oauth.ts",
+      "to": "node:crypto",
+      "source": "src/providers/tiktok/oauth.ts:1"
+    },
+    {
+      "from": "src/providers/tiktok/oauth.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/providers/tiktok/oauth.ts:3"
+    },
+    {
+      "from": "src/providers/tiktok/oauth.ts",
+      "to": "src/providers/tiktok/api.ts",
+      "source": "src/providers/tiktok/oauth.ts:11"
+    },
+    {
+      "from": "src/providers/tiktok/oauth.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/providers/tiktok/oauth.ts:10"
+    },
+    {
+      "from": "src/providers/tiktok/oauth.ts",
+      "to": "src/security/crypto.ts",
+      "source": "src/providers/tiktok/oauth.ts:4"
+    },
+    {
+      "from": "src/providers/tiktok/oauth.ts",
+      "to": "src/security/oauth-state.ts",
+      "source": "src/providers/tiktok/oauth.ts:5"
+    },
+    {
+      "from": "src/providers/tiktok/oauth.ts",
+      "to": "src/services/sync.ts",
+      "source": "src/providers/tiktok/oauth.ts:9"
+    },
+    {
+      "from": "src/providers/youtube/adapter.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/providers/youtube/adapter.ts:1"
+    },
+    {
+      "from": "src/providers/youtube/adapter.ts",
+      "to": "src/domain/metric-catalog.ts",
+      "source": "src/providers/youtube/adapter.ts:2"
+    },
+    {
+      "from": "src/providers/youtube/adapter.ts",
+      "to": "src/domain/metrics.ts",
+      "source": "src/providers/youtube/adapter.ts:3"
+    },
+    {
+      "from": "src/providers/youtube/adapter.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/providers/youtube/adapter.ts:4"
+    },
+    {
+      "from": "src/providers/youtube/adapter.ts",
+      "to": "src/providers/youtube/api.ts",
+      "source": "src/providers/youtube/adapter.ts:11"
+    },
+    {
+      "from": "src/providers/youtube/api.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/providers/youtube/api.ts:1"
+    },
+    {
+      "from": "src/providers/youtube/oauth.ts",
+      "to": "node:crypto",
+      "source": "src/providers/youtube/oauth.ts:1"
+    },
+    {
+      "from": "src/providers/youtube/oauth.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/providers/youtube/oauth.ts:3"
+    },
+    {
+      "from": "src/providers/youtube/oauth.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/providers/youtube/oauth.ts:10"
+    },
+    {
+      "from": "src/providers/youtube/oauth.ts",
+      "to": "src/security/crypto.ts",
+      "source": "src/providers/youtube/oauth.ts:4"
+    },
+    {
+      "from": "src/providers/youtube/oauth.ts",
+      "to": "src/security/oauth-state.ts",
+      "source": "src/providers/youtube/oauth.ts:5"
+    },
+    {
+      "from": "src/providers/youtube/oauth.ts",
+      "to": "src/services/sync.ts",
+      "source": "src/providers/youtube/oauth.ts:9"
+    },
+    {
+      "from": "src/routes/accounts.ts",
+      "to": "fastify",
+      "source": "src/routes/accounts.ts:1"
+    },
+    {
+      "from": "src/routes/accounts.ts",
+      "to": "src/routes/auth.ts",
+      "source": "src/routes/accounts.ts:4"
+    },
+    {
+      "from": "src/routes/accounts.ts",
+      "to": "src/services/account-analytics.ts",
+      "source": "src/routes/accounts.ts:6"
+    },
+    {
+      "from": "src/routes/accounts.ts",
+      "to": "src/services/auth.ts",
+      "source": "src/routes/accounts.ts:5"
+    },
+    {
+      "from": "src/routes/accounts.ts",
+      "to": "src/services/leaderboard.ts",
+      "source": "src/routes/accounts.ts:10"
+    },
+    {
+      "from": "src/routes/accounts.ts",
+      "to": "zod",
+      "source": "src/routes/accounts.ts:2"
+    },
+    {
+      "from": "src/routes/auth.ts",
+      "to": "fastify",
+      "source": "src/routes/auth.ts:3"
+    },
+    {
+      "from": "src/routes/auth.ts",
+      "to": "node:crypto",
+      "source": "src/routes/auth.ts:1"
+    },
+    {
+      "from": "src/routes/auth.ts",
+      "to": "src/services/auth.ts",
+      "source": "src/routes/auth.ts:5"
+    },
+    {
+      "from": "src/routes/content.ts",
+      "to": "fastify",
+      "source": "src/routes/content.ts:1"
+    },
+    {
+      "from": "src/routes/content.ts",
+      "to": "src/routes/auth.ts",
+      "source": "src/routes/content.ts:4"
+    },
+    {
+      "from": "src/routes/content.ts",
+      "to": "src/services/auth.ts",
+      "source": "src/routes/content.ts:5"
+    },
+    {
+      "from": "src/routes/content.ts",
+      "to": "src/services/content-query.ts",
+      "source": "src/routes/content.ts:6"
+    },
+    {
+      "from": "src/routes/content.ts",
+      "to": "src/services/leaderboard.ts",
+      "source": "src/routes/content.ts:7"
+    },
+    {
+      "from": "src/routes/content.ts",
+      "to": "zod",
+      "source": "src/routes/content.ts:2"
+    },
+    {
+      "from": "src/routes/health.ts",
+      "to": "fastify",
+      "source": "src/routes/health.ts:1"
+    },
+    {
+      "from": "src/routes/overview.ts",
+      "to": "fastify",
+      "source": "src/routes/overview.ts:1"
+    },
+    {
+      "from": "src/routes/overview.ts",
+      "to": "src/routes/auth.ts",
+      "source": "src/routes/overview.ts:3"
+    },
+    {
+      "from": "src/routes/overview.ts",
+      "to": "src/services/auth.ts",
+      "source": "src/routes/overview.ts:4"
+    },
+    {
+      "from": "src/routes/overview.ts",
+      "to": "src/services/leaderboard.ts",
+      "source": "src/routes/overview.ts:5"
+    },
+    {
+      "from": "src/routes/providers.ts",
+      "to": "fastify",
+      "source": "src/routes/providers.ts:1"
+    },
+    {
+      "from": "src/routes/providers.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/routes/providers.ts:3"
+    },
+    {
+      "from": "src/routes/providers.ts",
+      "to": "src/providers/registry.ts",
+      "source": "src/routes/providers.ts:6"
+    },
+    {
+      "from": "src/routes/providers.ts",
+      "to": "src/routes/auth.ts",
+      "source": "src/routes/providers.ts:4"
+    },
+    {
+      "from": "src/routes/providers.ts",
+      "to": "src/services/auth.ts",
+      "source": "src/routes/providers.ts:5"
+    },
+    {
+      "from": "src/routes/setup.ts",
+      "to": "fastify",
+      "source": "src/routes/setup.ts:1"
+    },
+    {
+      "from": "src/routes/setup.ts",
+      "to": "src/domain/setup.ts",
+      "source": "src/routes/setup.ts:3"
+    },
+    {
+      "from": "src/routes/setup.ts",
+      "to": "src/routes/auth.ts",
+      "source": "src/routes/setup.ts:4"
+    },
+    {
+      "from": "src/routes/setup.ts",
+      "to": "src/services/setup.ts",
+      "source": "src/routes/setup.ts:5"
+    },
+    {
+      "from": "src/routes/setup.ts",
+      "to": "src/services/sync.ts",
+      "source": "src/routes/setup.ts:6"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/app.ts",
+      "source": "src/runtime.ts:2"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/config.ts",
+      "source": "src/runtime.ts:1"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/db/client.ts",
+      "source": "src/runtime.ts:3"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/db/migrate.ts",
+      "source": "src/runtime.ts:10"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/db/repositories.ts",
+      "source": "src/runtime.ts:4"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/instagram/adapter.ts",
+      "source": "src/runtime.ts:23"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/instagram/api.ts",
+      "source": "src/runtime.ts:22"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/instagram/oauth.ts",
+      "source": "src/runtime.ts:24"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/mock/fetcher.ts",
+      "source": "src/runtime.ts:27"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/mock/instagram.ts",
+      "source": "src/runtime.ts:29"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/mock/tiktok.ts",
+      "source": "src/runtime.ts:28"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/registry.ts",
+      "source": "src/runtime.ts:25"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/tiktok/adapter.ts",
+      "source": "src/runtime.ts:20"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/tiktok/api.ts",
+      "source": "src/runtime.ts:19"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/tiktok/oauth.ts",
+      "source": "src/runtime.ts:21"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/runtime.ts:26"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/youtube/adapter.ts",
+      "source": "src/runtime.ts:17"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/youtube/api.ts",
+      "source": "src/runtime.ts:16"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/providers/youtube/oauth.ts",
+      "source": "src/runtime.ts:18"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/services/account-analytics.ts",
+      "source": "src/runtime.ts:12"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/services/auth.ts",
+      "source": "src/runtime.ts:11"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/services/content-query.ts",
+      "source": "src/runtime.ts:13"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/services/overview.ts",
+      "source": "src/runtime.ts:14"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/services/setup.ts",
+      "source": "src/runtime.ts:30"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/services/setup.ts",
+      "source": "src/runtime.ts:31"
+    },
+    {
+      "from": "src/runtime.ts",
+      "to": "src/services/sync.ts",
+      "source": "src/runtime.ts:15"
+    },
+    {
+      "from": "src/security/crypto.ts",
+      "to": "node:crypto",
+      "source": "src/security/crypto.ts:1"
+    },
+    {
+      "from": "src/security/oauth-state.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/security/oauth-state.ts:1"
+    },
+    {
+      "from": "src/security/passwords.ts",
+      "to": "node:crypto",
+      "source": "src/security/passwords.ts:1"
+    },
+    {
+      "from": "src/security/sessions.ts",
+      "to": "node:crypto",
+      "source": "src/security/sessions.ts:1"
+    },
+    {
+      "from": "src/server.ts",
+      "to": "node:path",
+      "source": "src/server.ts:1"
+    },
+    {
+      "from": "src/server.ts",
+      "to": "node:url",
+      "source": "src/server.ts:2"
+    },
+    {
+      "from": "src/server.ts",
+      "to": "src/app.ts",
+      "source": "src/server.ts:4"
+    },
+    {
+      "from": "src/server.ts",
+      "to": "src/config.ts",
+      "source": "src/server.ts:5"
+    },
+    {
+      "from": "src/server.ts",
+      "to": "src/runtime.ts",
+      "source": "src/server.ts:6"
+    },
+    {
+      "from": "src/services/account-analytics.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/services/account-analytics.ts:1"
+    },
+    {
+      "from": "src/services/account-analytics.ts",
+      "to": "src/services/leaderboard.ts",
+      "source": "src/services/account-analytics.ts:3"
+    },
+    {
+      "from": "src/services/account-analytics.ts",
+      "to": "src/services/overview.ts",
+      "source": "src/services/account-analytics.ts:2"
+    },
+    {
+      "from": "src/services/auth.ts",
+      "to": "node:crypto",
+      "source": "src/services/auth.ts:1"
+    },
+    {
+      "from": "src/services/auth.ts",
+      "to": "src/security/passwords.ts",
+      "source": "src/services/auth.ts:3"
+    },
+    {
+      "from": "src/services/auth.ts",
+      "to": "src/security/sessions.ts",
+      "source": "src/services/auth.ts:4"
+    },
+    {
+      "from": "src/services/content-query.ts",
+      "to": "zod",
+      "source": "src/services/content-query.ts:1"
+    },
+    {
+      "from": "src/services/leaderboard.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/services/leaderboard.ts:1"
+    },
+    {
+      "from": "src/services/leaderboard.ts",
+      "to": "src/services/account-analytics.ts",
+      "source": "src/services/leaderboard.ts:2"
+    },
+    {
+      "from": "src/services/leaderboard.ts",
+      "to": "src/services/content-query.ts",
+      "source": "src/services/leaderboard.ts:3"
+    },
+    {
+      "from": "src/services/leaderboard.ts",
+      "to": "src/services/overview.ts",
+      "source": "src/services/leaderboard.ts:4"
+    },
+    {
+      "from": "src/services/overview.ts",
+      "to": "src/domain/metric-catalog.ts",
+      "source": "src/services/overview.ts:1"
+    },
+    {
+      "from": "src/services/overview.ts",
+      "to": "src/services/leaderboard.ts",
+      "source": "src/services/overview.ts:2"
+    },
+    {
+      "from": "src/services/setup.ts",
+      "to": "src/domain/setup.ts",
+      "source": "src/services/setup.ts:1"
+    },
+    {
+      "from": "src/services/setup.ts",
+      "to": "src/services/auth.ts",
+      "source": "src/services/setup.ts:44"
+    },
+    {
+      "from": "src/services/setup.ts",
+      "to": "src/services/leaderboard.ts",
+      "source": "src/services/setup.ts:2"
+    },
+    {
+      "from": "src/services/sync.ts",
+      "to": "node:crypto",
+      "source": "src/services/sync.ts:1"
+    },
+    {
+      "from": "src/services/sync.ts",
+      "to": "src/domain/errors.ts",
+      "source": "src/services/sync.ts:3"
+    },
+    {
+      "from": "src/services/sync.ts",
+      "to": "src/domain/setup.ts",
+      "source": "src/services/sync.ts:4"
+    },
+    {
+      "from": "src/services/sync.ts",
+      "to": "src/providers/types.ts",
+      "source": "src/services/sync.ts:5"
+    },
+    {
+      "from": "src/services/sync.ts",
+      "to": "src/security/crypto.ts",
+      "source": "src/services/sync.ts:13"
+    },
+    {
+      "from": "src/worker.ts",
+      "to": "node:path",
+      "source": "src/worker.ts:1"
+    },
+    {
+      "from": "src/worker.ts",
+      "to": "node:url",
+      "source": "src/worker.ts:2"
+    },
+    {
+      "from": "src/worker.ts",
+      "to": "src/config.ts",
+      "source": "src/worker.ts:4"
+    },
+    {
+      "from": "src/worker.ts",
+      "to": "src/runtime.ts",
+      "source": "src/worker.ts:5"
+    },
+    {
+      "from": "vite.config.ts",
+      "to": "@vitejs/plugin-react",
+      "source": "vite.config.ts:1"
+    },
+    {
+      "from": "vite.config.ts",
+      "to": "vite",
+      "source": "vite.config.ts:2"
+    },
+    {
+      "from": "vitest.config.ts",
+      "to": "vitest/config",
+      "source": "vitest.config.ts:1"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "react",
+      "source": "web/App.tsx:1"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "src/domain/setup.ts",
+      "source": "web/App.tsx:11"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "src/services/account-analytics.ts",
+      "source": "web/App.tsx:15"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "src/services/leaderboard.ts",
+      "source": "web/App.tsx:12"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "src/services/overview.ts",
+      "source": "web/App.tsx:13"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "src/services/setup.ts",
+      "source": "web/App.tsx:14"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/components/AccountCard.tsx",
+      "source": "web/App.tsx:17"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/components/AccountCard.tsx",
+      "source": "web/App.tsx:3"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/components/ContentTable.tsx",
+      "source": "web/App.tsx:18"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/components/ContentTable.tsx",
+      "source": "web/App.tsx:4"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/components/FilterBar.tsx",
+      "source": "web/App.tsx:19"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/components/FilterBar.tsx",
+      "source": "web/App.tsx:5"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/views/AccountAnalytics.tsx",
+      "source": "web/App.tsx:7"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/views/Auth.tsx",
+      "source": "web/App.tsx:6"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/views/Leaderboard.tsx",
+      "source": "web/App.tsx:8"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/views/Overview.tsx",
+      "source": "web/App.tsx:9"
+    },
+    {
+      "from": "web/App.tsx",
+      "to": "web/views/Setup.tsx",
+      "source": "web/App.tsx:10"
+    },
+    {
+      "from": "web/components/AudienceComparison.tsx",
+      "to": "react",
+      "source": "web/components/AudienceComparison.tsx:1"
+    },
+    {
+      "from": "web/components/AudienceComparison.tsx",
+      "to": "src/services/overview.ts",
+      "source": "web/components/AudienceComparison.tsx:3"
+    },
+    {
+      "from": "web/components/AudienceComparison.tsx",
+      "to": "web/components/RateSparkline.tsx",
+      "source": "web/components/AudienceComparison.tsx:5"
+    },
+    {
+      "from": "web/components/AudienceComparison.tsx",
+      "to": "web/format.ts",
+      "source": "web/components/AudienceComparison.tsx:4"
+    },
+    {
+      "from": "web/components/ContentDetailPanel.tsx",
+      "to": "src/domain/metric-catalog.ts",
+      "source": "web/components/ContentDetailPanel.tsx:1"
+    },
+    {
+      "from": "web/components/ContentDetailPanel.tsx",
+      "to": "src/services/leaderboard.ts",
+      "source": "web/components/ContentDetailPanel.tsx:2"
+    },
+    {
+      "from": "web/components/ContentDetailPanel.tsx",
+      "to": "web/components/ContentTable.tsx",
+      "source": "web/components/ContentDetailPanel.tsx:4"
+    },
+    {
+      "from": "web/components/ContentDetailPanel.tsx",
+      "to": "web/format.ts",
+      "source": "web/components/ContentDetailPanel.tsx:3"
+    },
+    {
+      "from": "web/components/ContentTable.tsx",
+      "to": "react",
+      "source": "web/components/ContentTable.tsx:1"
+    },
+    {
+      "from": "web/components/ContentTable.tsx",
+      "to": "src/services/leaderboard.ts",
+      "source": "web/components/ContentTable.tsx:3"
+    },
+    {
+      "from": "web/components/ContentTable.tsx",
+      "to": "web/components/ContentDetailPanel.tsx",
+      "source": "web/components/ContentTable.tsx:5"
+    },
+    {
+      "from": "web/components/ContentTable.tsx",
+      "to": "web/format.ts",
+      "source": "web/components/ContentTable.tsx:4"
+    },
+    {
+      "from": "web/components/OverviewSummaryStrip.tsx",
+      "to": "src/services/overview.ts",
+      "source": "web/components/OverviewSummaryStrip.tsx:1"
+    },
+    {
+      "from": "web/components/OverviewSummaryStrip.tsx",
+      "to": "web/format.ts",
+      "source": "web/components/OverviewSummaryStrip.tsx:2"
+    },
+    {
+      "from": "web/components/RateSparkline.tsx",
+      "to": "react",
+      "source": "web/components/RateSparkline.tsx:1"
+    },
+    {
+      "from": "web/components/RateSparkline.tsx",
+      "to": "src/services/overview.ts",
+      "source": "web/components/RateSparkline.tsx:3"
+    },
+    {
+      "from": "web/components/RateSparkline.tsx",
+      "to": "web/format.ts",
+      "source": "web/components/RateSparkline.tsx:4"
+    },
+    {
+      "from": "web/components/TopContentList.tsx",
+      "to": "react",
+      "source": "web/components/TopContentList.tsx:1"
+    },
+    {
+      "from": "web/components/TopContentList.tsx",
+      "to": "src/services/leaderboard.ts",
+      "source": "web/components/TopContentList.tsx:4"
+    },
+    {
+      "from": "web/components/TopContentList.tsx",
+      "to": "src/services/overview.ts",
+      "source": "web/components/TopContentList.tsx:3"
+    },
+    {
+      "from": "web/components/TopContentList.tsx",
+      "to": "web/components/ContentDetailPanel.tsx",
+      "source": "web/components/TopContentList.tsx:6"
+    },
+    {
+      "from": "web/components/TopContentList.tsx",
+      "to": "web/components/ContentTable.tsx",
+      "source": "web/components/TopContentList.tsx:7"
+    },
+    {
+      "from": "web/components/TopContentList.tsx",
+      "to": "web/format.ts",
+      "source": "web/components/TopContentList.tsx:5"
+    },
+    {
+      "from": "web/csv.ts",
+      "to": "web/components/ContentTable.tsx",
+      "source": "web/csv.ts:1"
+    },
+    {
+      "from": "web/csv.ts",
+      "to": "web/components/FilterBar.tsx",
+      "source": "web/csv.ts:2"
+    },
+    {
+      "from": "web/main.tsx",
+      "to": "react",
+      "source": "web/main.tsx:1"
+    },
+    {
+      "from": "web/main.tsx",
+      "to": "react-dom/client",
+      "source": "web/main.tsx:2"
+    },
+    {
+      "from": "web/main.tsx",
+      "to": "web/App.tsx",
+      "source": "web/main.tsx:4"
+    },
+    {
+      "from": "web/main.tsx",
+      "to": "web/styles.css",
+      "source": "web/main.tsx:5"
+    },
+    {
+      "from": "web/views/AccountAnalytics.tsx",
+      "to": "react",
+      "source": "web/views/AccountAnalytics.tsx:1"
+    },
+    {
+      "from": "web/views/AccountAnalytics.tsx",
+      "to": "src/services/account-analytics.ts",
+      "source": "web/views/AccountAnalytics.tsx:4"
+    },
+    {
+      "from": "web/views/AccountAnalytics.tsx",
+      "to": "src/services/leaderboard.ts",
+      "source": "web/views/AccountAnalytics.tsx:5"
+    },
+    {
+      "from": "web/views/AccountAnalytics.tsx",
+      "to": "src/services/overview.ts",
+      "source": "web/views/AccountAnalytics.tsx:3"
+    },
+    {
+      "from": "web/views/AccountAnalytics.tsx",
+      "to": "web/components/AccountCard.tsx",
+      "source": "web/views/AccountAnalytics.tsx:6"
+    },
+    {
+      "from": "web/views/AccountAnalytics.tsx",
+      "to": "web/components/ContentTable.tsx",
+      "source": "web/views/AccountAnalytics.tsx:7"
+    },
+    {
+      "from": "web/views/AccountAnalytics.tsx",
+      "to": "web/components/RateSparkline.tsx",
+      "source": "web/views/AccountAnalytics.tsx:8"
+    },
+    {
+      "from": "web/views/AccountAnalytics.tsx",
+      "to": "web/components/TopContentList.tsx",
+      "source": "web/views/AccountAnalytics.tsx:9"
+    },
+    {
+      "from": "web/views/AccountAnalytics.tsx",
+      "to": "web/format.ts",
+      "source": "web/views/AccountAnalytics.tsx:10"
+    },
+    {
+      "from": "web/views/Leaderboard.tsx",
+      "to": "src/services/leaderboard.ts",
+      "source": "web/views/Leaderboard.tsx:4"
+    },
+    {
+      "from": "web/views/Leaderboard.tsx",
+      "to": "web/components/ContentTable.tsx",
+      "source": "web/views/Leaderboard.tsx:1"
+    },
+    {
+      "from": "web/views/Leaderboard.tsx",
+      "to": "web/components/FilterBar.tsx",
+      "source": "web/views/Leaderboard.tsx:2"
+    },
+    {
+      "from": "web/views/Leaderboard.tsx",
+      "to": "web/components/FilterBar.tsx",
+      "source": "web/views/Leaderboard.tsx:6"
+    },
+    {
+      "from": "web/views/Leaderboard.tsx",
+      "to": "web/csv.ts",
+      "source": "web/views/Leaderboard.tsx:3"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "react",
+      "source": "web/views/Overview.tsx:1"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "src/domain/metric-catalog.ts",
+      "source": "web/views/Overview.tsx:3"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "src/services/leaderboard.ts",
+      "source": "web/views/Overview.tsx:7"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "src/services/overview.ts",
+      "source": "web/views/Overview.tsx:4"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "src/services/overview.ts",
+      "source": "web/views/Overview.tsx:5"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "src/services/overview.ts",
+      "source": "web/views/Overview.tsx:6"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "web/components/AudienceComparison.tsx",
+      "source": "web/views/Overview.tsx:10"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "web/components/ContentTable.tsx",
+      "source": "web/views/Overview.tsx:8"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "web/components/OverviewSummaryStrip.tsx",
+      "source": "web/views/Overview.tsx:11"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "web/components/RateSparkline.tsx",
+      "source": "web/views/Overview.tsx:12"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "web/components/TopContentList.tsx",
+      "source": "web/views/Overview.tsx:13"
+    },
+    {
+      "from": "web/views/Overview.tsx",
+      "to": "web/format.ts",
+      "source": "web/views/Overview.tsx:9"
+    },
+    {
+      "from": "web/views/Setup.tsx",
+      "to": "react",
+      "source": "web/views/Setup.tsx:1"
+    },
+    {
+      "from": "web/views/Setup.tsx",
+      "to": "src/domain/setup.ts",
+      "source": "web/views/Setup.tsx:3"
+    },
+    {
+      "from": "web/views/Setup.tsx",
+      "to": "src/services/setup.ts",
+      "source": "web/views/Setup.tsx:4"
+    }
+  ],
+  "entry_points": [],
+  "config_reads": [
+    {
+      "module": "drizzle.config.ts",
+      "sources": [
+        "drizzle.config.ts:9"
+      ]
+    },
+    {
+      "module": "mcp/src/api.ts",
+      "sources": [
+        "mcp/src/api.ts:10"
+      ]
+    },
+    {
+      "module": "src/config.ts",
+      "sources": [
+        "src/config.ts:31"
+      ]
+    }
+  ],
+  "test_imports": [
+    "mcp/src/api.ts",
+    "src/app.ts",
+    "src/config.ts",
+    "src/db/client.ts",
+    "src/db/migrate.ts",
+    "src/db/repositories.ts",
+    "src/db/schema.ts",
+    "src/domain/errors.ts",
+    "src/domain/metric-catalog.ts",
+    "src/domain/metrics.ts",
+    "src/domain/setup.ts",
+    "src/providers/api-versions.ts",
+    "src/providers/instagram/adapter.ts",
+    "src/providers/instagram/api.ts",
+    "src/providers/instagram/oauth.ts",
+    "src/providers/mock/fetcher.ts",
+    "src/providers/mock/instagram.ts",
+    "src/providers/mock/tiktok.ts",
+    "src/providers/mock/types.ts",
+    "src/providers/registry.ts",
+    "src/providers/tiktok/adapter.ts",
+    "src/providers/tiktok/api.ts",
+    "src/providers/tiktok/oauth.ts",
+    "src/providers/types.ts",
+    "src/providers/youtube/adapter.ts",
+    "src/providers/youtube/api.ts",
+    "src/providers/youtube/oauth.ts",
+    "src/routes/accounts.ts",
+    "src/routes/auth.ts",
+    "src/routes/content.ts",
+    "src/routes/health.ts",
+    "src/routes/overview.ts",
+    "src/routes/providers.ts",
+    "src/routes/setup.ts",
+    "src/runtime.ts",
+    "src/security/crypto.ts",
+    "src/security/oauth-state.ts",
+    "src/security/passwords.ts",
+    "src/security/sessions.ts",
+    "src/services/account-analytics.ts",
+    "src/services/auth.ts",
+    "src/services/content-query.ts",
+    "src/services/leaderboard.ts",
+    "src/services/overview.ts",
+    "src/services/setup.ts",
+    "src/services/sync.ts",
+    "src/worker.ts",
+    "web/App.tsx",
+    "web/components/ContentTable.tsx",
+    "web/components/RateSparkline.tsx",
+    "web/csv.ts",
+    "web/format.ts",
+    "web/views/AccountAnalytics.tsx",
+    "web/views/Leaderboard.tsx",
+    "web/views/Overview.tsx",
+    "web/views/Setup.tsx"
+  ],
+  "declared_packages": [
+    "@fastify/cookie",
+    "@fastify/static",
+    "drizzle-orm",
+    "fastify",
+    "pg",
+    "react",
+    "react-dom",
+    "zod"
+  ],
+  "imported_packages": [
+    "@fastify/cookie",
+    "@fastify/static",
+    "@modelcontextprotocol/sdk",
+    "@vitejs/plugin-react",
+    "drizzle-kit",
+    "drizzle-orm",
+    "fastify",
+    "pg",
+    "react",
+    "react-dom",
+    "vite",
+    "vitest",
+    "web",
+    "zod"
+  ],
+  "churn_90d": {},
+  "excluded_dirs": [
+    ".beads",
+    ".git",
+    ".godot",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".venv",
+    ".worktrees",
+    "__pycache__",
+    "__tests__",
+    "dist",
+    "node_modules",
+    "test",
+    "tests",
+    "third_party",
+    "vendor",
+    "venv"
+  ],
+  "clones": []
+}

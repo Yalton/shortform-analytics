@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../web/App.js";
@@ -154,6 +154,7 @@ const accountAnalyticsFixture: AccountAnalyticsResponse = {
 };
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
   window.localStorage.clear();
@@ -181,6 +182,45 @@ describe("dashboard shell", () => {
     expect(screen.getByText("Test")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Leaderboard" })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/overview");
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/content\?/), expect.anything()),
+    );
+  });
+
+  it("aborts in-flight content fetches on unmount and handles fetch rejections without unhandled errors", async () => {
+    const respond = (body: unknown): Response => ({ ok: true, json: async () => body }) as Response;
+    const pendingContent: { signal: AbortSignal | null; reject: ((reason?: unknown) => void) | null } = {
+      signal: null,
+      reject: null,
+    };
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/auth/session") return Promise.resolve(respond({ authenticated: true }));
+      if (url === "/api/setup/status") return Promise.resolve(respond({ configured: true }));
+      if (url === "/api/setup/context") return Promise.resolve(respond(initializedSetupContext));
+      if (url === "/api/accounts") return Promise.resolve(respond({ items: [] }));
+      if (url === "/api/overview") return Promise.resolve(respond(overviewResponse));
+      if (url.startsWith("/api/content")) {
+        pendingContent.signal = init?.signal ?? null;
+        return new Promise<Response>((_resolve, reject) => {
+          pendingContent.reject = reject;
+        });
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { unmount } = render(<App />);
+
+    expect(await screen.findByText("Top content")).toBeInTheDocument();
+    await waitFor(() => expect(pendingContent.signal).not.toBeNull());
+    expect(pendingContent.signal?.aborted).toBe(false);
+
+    unmount();
+    expect(pendingContent.signal?.aborted).toBe(true);
+
+    pendingContent.reject?.(new TypeError("Failed to parse URL from /api/content"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
   it("defaults to the overview view, showing connected platforms", () => {

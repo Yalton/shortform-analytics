@@ -16,6 +16,7 @@ function config(overrides: Partial<AppConfig>): AppConfig {
     tokenEncryptionKey: Buffer.alloc(32, 1),
     bootstrapSecret: "a".repeat(32),
     readApiToken: "",
+    readApiTokenNext: "",
     cookieSecure: false,
     syncIntervalMs: 6 * 60 * 60 * 1000,
     googleClientId: "",

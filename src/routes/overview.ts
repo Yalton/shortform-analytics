@@ -1,12 +1,11 @@
 import type { FastifyInstance } from "fastify";
 
-import { requireReader } from "./auth.js";
-import type { AuthService } from "../services/auth.js";
+import { requireReader, type ReadAccess } from "./auth.js";
 import type { AnalyticsRouteDependencies } from "../services/leaderboard.js";
 
 export function registerOverviewRoutes(
   app: FastifyInstance,
-  dependencies: { auth: AuthService; readApiToken?: string | undefined; analytics: AnalyticsRouteDependencies },
+  dependencies: ReadAccess & { analytics: AnalyticsRouteDependencies },
 ): void {
   app.get("/api/overview", async (request, reply) => {
     const identity = await requireReader(request, reply, dependencies);

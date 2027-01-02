@@ -59,6 +59,7 @@ function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     tokenEncryptionKey: encryptionKey,
     bootstrapSecret: "a".repeat(32),
     readApiToken: "",
+    readApiTokenNext: "",
     cookieSecure: false,
     syncIntervalMs: 6 * 60 * 60 * 1000,
     googleClientId: "",

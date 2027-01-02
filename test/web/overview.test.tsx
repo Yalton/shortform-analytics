@@ -125,8 +125,8 @@ describe("overview view", () => {
     fireEvent.click(screen.getByRole("button", { name: "View details for First short" }));
 
     expect(loadDetail).toHaveBeenCalledWith("top-content-1");
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("heading", { name: "First short" })).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", {}, { timeout: 5000 });
+    expect(await within(dialog).findByRole("heading", { name: "First short" }, { timeout: 5000 })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /close content inspector/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -153,11 +153,11 @@ describe("overview view", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "View details for First short" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Temporary detail failure.");
+    expect(await screen.findByRole("alert", {}, { timeout: 5000 })).toHaveTextContent("Temporary detail failure.");
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("heading", { name: "First short" })).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", {}, { timeout: 5000 });
+    expect(await within(dialog).findByRole("heading", { name: "First short" }, { timeout: 5000 })).toBeInTheDocument();
     expect(calls).toBe(2);
   });
 

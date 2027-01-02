@@ -144,12 +144,25 @@ function useDashboardData(initialState?: AppState) {
     initialState ? contentQueryKey(DEFAULT_QUERY) : null,
   );
   const contentRequestId = useRef(0);
+  const contentAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
   const activeKey = contentQueryKey(query);
   const activeKeyRef = useRef(activeKey);
   activeKeyRef.current = activeKey;
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      contentRequestId.current += 1;
+      contentAbortRef.current?.abort();
+      contentAbortRef.current = null;
+    };
+  }, []);
+
   const loadAccountsAndOverview = useCallback(async () => {
     const [accountsRes, overviewRes] = await Promise.all([fetch("/api/accounts"), fetch("/api/overview")]);
+    if (!accountsRes.ok || !overviewRes.ok) return;
     const accounts = (await accountsRes.json()) as { items: DashboardAccount[] };
     const overview = (await overviewRes.json()) as {
       platforms: PlatformOverview[];
@@ -157,6 +170,7 @@ function useDashboardData(initialState?: AppState) {
       audience?: OverviewAudienceSeries[];
       topContent?: OverviewTopContent[];
     };
+    if (!mountedRef.current) return;
     setState((current) => ({
       ...current,
       authenticated: true,
@@ -171,25 +185,46 @@ function useDashboardData(initialState?: AppState) {
 
   const loadContent = useCallback(async (nextQuery: LeaderboardQuery, cursor: string | null = null) => {
     const requestedKey = contentQueryKey(nextQuery);
-    if (requestedKey !== activeKeyRef.current) return;
+    if (!mountedRef.current || requestedKey !== activeKeyRef.current) return;
     const reqId = contentRequestId.current + 1;
     contentRequestId.current = reqId;
+    contentAbortRef.current?.abort();
+    const controller = new AbortController();
+    contentAbortRef.current = controller;
     if (!cursor) setContentLoadedQueryKey(null);
 
-    const response = await fetch(`/api/content?${buildContentParams(nextQuery, cursor).toString()}`);
-    const data = (await response.json()) as {
-      items: LeaderboardItem[];
-      nextCursor: string | null;
-      capabilities?: DashboardCapabilities;
-    };
-    if (reqId !== contentRequestId.current || requestedKey !== activeKeyRef.current) return;
-    setState((current) => ({
-      ...current,
-      content: cursor ? [...current.content, ...data.items] : data.items,
-      nextCursor: data.nextCursor,
-      capabilities: data.capabilities ?? current.capabilities,
-    }));
-    if (!cursor) setContentLoadedQueryKey(requestedKey);
+    try {
+      const response = await fetch(`/api/content?${buildContentParams(nextQuery, cursor).toString()}`, {
+        signal: controller.signal,
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as {
+        items: LeaderboardItem[];
+        nextCursor: string | null;
+        capabilities?: DashboardCapabilities;
+      };
+      if (
+        !mountedRef.current ||
+        controller.signal.aborted ||
+        reqId !== contentRequestId.current ||
+        requestedKey !== activeKeyRef.current
+      ) {
+        return;
+      }
+      setState((current) => ({
+        ...current,
+        content: cursor ? [...current.content, ...data.items] : data.items,
+        nextCursor: data.nextCursor,
+        capabilities: data.capabilities ?? current.capabilities,
+      }));
+      if (!cursor) setContentLoadedQueryKey(requestedKey);
+    } catch {
+      // Ignore aborted or failed content fetches instead of emitting unhandled rejections.
+    } finally {
+      if (contentAbortRef.current === controller) {
+        contentAbortRef.current = null;
+      }
+    }
   }, []);
 
   const loadSetupContext = useCallback(async () => {
@@ -197,31 +232,50 @@ function useDashboardData(initialState?: AppState) {
       const response = await fetch("/api/setup/context");
       if (!response.ok) throw new Error("setup context unavailable");
       const setupContext = (await response.json()) as SetupContext;
+      if (!mountedRef.current) return null;
       setState((current) => ({ ...current, setupContext }));
       return setupContext;
     } catch {
-      setState((current) => ({ ...current, setupContext: null }));
+      if (mountedRef.current) setState((current) => ({ ...current, setupContext: null }));
       return null;
     }
   }, []);
 
-  const loadDashboard = useCallback(async () => {
-    const [sessionRes, setupRes] = await Promise.all([fetch("/api/auth/session"), fetch("/api/setup/status")]);
-    const session = (await sessionRes.json()) as { authenticated: boolean };
-    const setup = (await setupRes.json()) as { configured: boolean };
-    if (!session.authenticated) {
-      setState({ ...emptyState, configured: setup.configured });
-      return;
+  const loadDashboard = useCallback(async (isCancelled?: () => boolean) => {
+    const cancelled = () => !mountedRef.current || Boolean(isCancelled?.());
+    try {
+      const [sessionRes, setupRes] = await Promise.all([fetch("/api/auth/session"), fetch("/api/setup/status")]);
+      if (cancelled() || !sessionRes.ok || !setupRes.ok) return;
+      const session = (await sessionRes.json()) as { authenticated: boolean };
+      const setup = (await setupRes.json()) as { configured: boolean };
+      if (cancelled()) return;
+      if (!session.authenticated) {
+        setState({ ...emptyState, configured: setup.configured });
+        return;
+      }
+      await Promise.all([loadAccountsAndOverview(), loadSetupContext()]);
+    } catch {
+      // Ignore aborted or failed dashboard bootstrap fetches.
     }
-    await Promise.all([loadAccountsAndOverview(), loadSetupContext()]);
   }, [loadAccountsAndOverview, loadSetupContext]);
 
   useEffect(() => {
-    if (!initialState) void loadDashboard();
+    if (initialState) return;
+    let cancelled = false;
+    void loadDashboard(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
   }, [initialState, loadDashboard]);
 
   useEffect(() => {
-    if (!initialState && state.authenticated) void loadContent(query);
+    if (initialState || !state.authenticated) return;
+    void loadContent(query);
+    return () => {
+      contentRequestId.current += 1;
+      contentAbortRef.current?.abort();
+      contentAbortRef.current = null;
+    };
   }, [initialState, state.authenticated, query, loadContent]);
 
   return {

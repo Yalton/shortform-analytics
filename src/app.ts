@@ -46,24 +46,27 @@ export function buildApp(dependencies: AppDependencies): FastifyInstance {
     });
   }
   if (dependencies.auth && dependencies.analytics) {
-    registerMcpRoutes(app, {
+    const readAccess = {
+      auth: dependencies.auth.service,
       readApiToken: dependencies.auth.readApiToken,
+      readApiTokenNext: dependencies.auth.readApiTokenNext,
+      onReadTokenAuth: dependencies.auth.onReadTokenAuth,
+    };
+    registerMcpRoutes(app, {
+      ...readAccess,
       analytics: dependencies.analytics,
       options: dependencies.mcp,
     });
     registerAccountRoutes(app, {
-      auth: dependencies.auth.service,
-      readApiToken: dependencies.auth.readApiToken,
+      ...readAccess,
       analytics: dependencies.analytics,
     });
     registerContentRoutes(app, {
-      auth: dependencies.auth.service,
-      readApiToken: dependencies.auth.readApiToken,
+      ...readAccess,
       analytics: dependencies.analytics,
     });
     registerOverviewRoutes(app, {
-      auth: dependencies.auth.service,
-      readApiToken: dependencies.auth.readApiToken,
+      ...readAccess,
       analytics: dependencies.analytics,
     });
   }

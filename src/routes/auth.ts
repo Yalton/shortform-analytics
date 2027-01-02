@@ -19,12 +19,35 @@ export type AuthRouteDependencies = {
    * analytics routes and nothing else; empty or unset turns it off.
    */
   readApiToken?: string;
+  /**
+   * Second token with the same scope, accepted while clients move to a new one
+   * (READ_API_TOKEN_NEXT); empty or unset turns it off.
+   */
+  readApiTokenNext?: string;
+  /** Told which token slot admitted a request; never receives a token. */
+  onReadTokenAuth?: (event: ReadTokenAuthEvent) => void;
   /** Optional setup context provider returned on authenticated /api/setup/status calls. */
   getSetupContext?: () => Promise<SetupContext>;
 };
 
-/** Who may call a read-only analytics route: a signed-in operator or the API token. */
-export type ReadAccess = { auth: AuthService; readApiToken?: string | undefined };
+export type ReadTokenSlot = "primary" | "next";
+
+export type ReadTokenAuthEvent = {
+  slot: ReadTokenSlot;
+  requestId: string;
+  method: string;
+  route: string | undefined;
+};
+
+/** The accepted machine tokens and where to report which one was used. */
+export type ReadTokenAccess = {
+  readApiToken?: string | undefined;
+  readApiTokenNext?: string | undefined;
+  onReadTokenAuth?: ((event: ReadTokenAuthEvent) => void) | undefined;
+};
+
+/** Who may call a read-only analytics route: a signed-in operator or an API token. */
+export type ReadAccess = ReadTokenAccess & { auth: AuthService };
 
 export function registerAuthRoutes(
   app: FastifyInstance,
@@ -128,21 +151,39 @@ function sameToken(given: string, expected: string): boolean {
   return timingSafeEqual(a, b);
 }
 
+/**
+ * Checks a bearer value against every configured token slot, without stopping at
+ * the first match, and reports the slot that matched.
+ */
+function admitToken(request: FastifyRequest, given: string, tokens: ReadTokenAccess): boolean {
+  const primary = Boolean(tokens.readApiToken) && sameToken(given, tokens.readApiToken!);
+  const next = Boolean(tokens.readApiTokenNext) && sameToken(given, tokens.readApiTokenNext!);
+  if (!primary && !next) return false;
+  tokens.onReadTokenAuth?.({
+    slot: primary ? "primary" : "next",
+    requestId: request.id,
+    method: request.method,
+    // The route pattern, so that query strings never reach the log.
+    route: request.routeOptions.url,
+  });
+  return true;
+}
+
 /** Guard for machine-only endpoints that must not accept browser sessions. */
 export function requireReadApiToken(
   request: FastifyRequest,
   reply: FastifyReply,
-  readApiToken: string | undefined,
+  tokens: ReadTokenAccess,
 ): boolean {
   const given = bearerToken(request);
-  if (given !== null && readApiToken && sameToken(given, readApiToken)) return true;
+  if (given !== null && admitToken(request, given, tokens)) return true;
   reply.code(401).send({ error: "authentication_required" });
   return false;
 }
 
 /**
  * Guard for the read-only analytics routes (overview, accounts, account
- * analytics, content). It admits the read API token as well as a session.
+ * analytics, content). It admits a read API token as well as a session.
  * Routes that change anything (sync, setup, provider connect) must keep using
  * requireAuthenticated, which the token never satisfies.
  */
@@ -153,7 +194,7 @@ export async function requireReader(
 ): Promise<AuthIdentity | { reader: "api-token" } | null> {
   const given = bearerToken(request);
   if (given !== null) {
-    if (access.readApiToken && sameToken(given, access.readApiToken)) {
+    if (admitToken(request, given, access)) {
       return { reader: "api-token" };
     }
     reply.code(401).send({ error: "authentication_required" });

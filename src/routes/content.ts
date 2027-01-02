@@ -1,8 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
-import { requireReader } from "./auth.js";
-import type { AuthService } from "../services/auth.js";
+import { requireReader, type ReadAccess } from "./auth.js";
 import { CommentQueryError, parseCommentQuery } from "../services/comments.js";
 import { ContentQueryError, parseContentQuery } from "../services/content-query.js";
 import type { AnalyticsRouteDependencies } from "../services/leaderboard.js";
@@ -11,7 +10,7 @@ const contentIdSchema = z.string().uuid();
 
 export function registerContentRoutes(
   app: FastifyInstance,
-  dependencies: { auth: AuthService; readApiToken?: string | undefined; analytics: AnalyticsRouteDependencies },
+  dependencies: ReadAccess & { analytics: AnalyticsRouteDependencies },
 ): void {
   app.get("/api/content", async (request, reply) => {
     const identity = await requireReader(request, reply, dependencies);

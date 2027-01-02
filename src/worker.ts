@@ -17,6 +17,8 @@ export type WorkerHandle = {
 export function startWorker(input: {
   intervalMs: number;
   syncAllAccounts: () => Promise<void>;
+  /** Runs once, before the first sync. */
+  failInterruptedSyncRuns?: () => Promise<number>;
   setIntervalFn?: WorkerTimer;
   clearIntervalFn?: (timer: NodeJS.Timeout) => void;
   logger: {
@@ -34,7 +36,15 @@ export function startWorker(input: {
       input.logger.error("scheduled analytics sync failed");
     }
   };
-  const ready = run();
+  const recover = async (): Promise<void> => {
+    try {
+      const failed = (await input.failInterruptedSyncRuns?.()) ?? 0;
+      if (failed > 0) input.logger.info(`marked ${failed} interrupted sync run(s) as failed`);
+    } catch {
+      input.logger.error("could not check for interrupted sync runs");
+    }
+  };
+  const ready = recover().then(run);
   const timer = setIntervalFn(() => {
     void run();
   }, input.intervalMs);
@@ -48,6 +58,7 @@ export async function startProductionWorker(): Promise<WorkerHandle & { close: (
   const worker = startWorker({
     intervalMs: config.syncIntervalMs,
     syncAllAccounts: runtime.syncAllAccounts,
+    failInterruptedSyncRuns: runtime.failInterruptedSyncRuns,
     logger: {
       info: (message) => console.info(message),
       error: (message) => console.error(message),

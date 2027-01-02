@@ -205,9 +205,37 @@ export class DrizzleAnalyticsRepository implements SyncRepository, AuthAlertStor
     return row.id;
   }
 
+  async listAccountIdsWithRunningSyncRuns(startedBefore: Date): Promise<string[]> {
+    const rows = await this.db
+      .selectDistinct({ accountId: syncRuns.accountId })
+      .from(syncRuns)
+      .where(and(eq(syncRuns.status, "running"), lt(syncRuns.startedAt, startedBefore)));
+    return rows.map((row) => row.accountId);
+  }
+
+  async failRunningSyncRuns(accountId: string, startedBefore: Date, finishedAt: Date): Promise<number> {
+    const rows = await this.db
+      .update(syncRuns)
+      .set({
+        status: "failed",
+        finishedAt,
+        errorCategory: "interrupted",
+        errorMessage: "The sync process stopped before this run finished.",
+      })
+      .where(
+        and(
+          eq(syncRuns.accountId, accountId),
+          eq(syncRuns.status, "running"),
+          lt(syncRuns.startedAt, startedBefore),
+        ),
+      )
+      .returning({ id: syncRuns.id });
+    return rows.length;
+  }
+
   async withAccountLease<T>(
     accountId: string,
-    operation: (repository: SyncRepository) => Promise<T>,
+    operation: (repository: DrizzleAnalyticsRepository) => Promise<T>,
   ): Promise<{ acquired: true; value: T } | { acquired: false }> {
     return this.db.transaction(async (tx) => {
       const lock = await tx.execute(

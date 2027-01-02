@@ -18,7 +18,7 @@ import {
   ProviderConfigService,
   toSetupProviderInfo,
 } from "./services/provider-config.js";
-import { createSyncService } from "./services/sync.js";
+import { createSyncService, failInterruptedSyncRuns } from "./services/sync.js";
 import { alertOnAuthFailure, createNtfyNotifier } from "./services/alerts.js";
 import { YouTubeApiClient } from "./providers/youtube/api.js";
 import { YouTubeAdapter } from "./providers/youtube/adapter.js";
@@ -237,6 +237,7 @@ function countAccountsByProvider(accounts: Array<{ provider: string }>): Map<str
 export async function createRuntime(config: AppConfig): Promise<{
   appDependencies: AppDependencies;
   syncAllAccounts: () => Promise<void>;
+  failInterruptedSyncRuns: () => Promise<number>;
   close: () => Promise<void>;
 }> {
   const { db, pool } = createDatabase(config.databaseUrl);
@@ -300,7 +301,13 @@ export async function createRuntime(config: AppConfig): Promise<{
   return {
     appDependencies: {
       health: { databaseReady: () => repository.isDatabaseReady() },
-      auth: { service: auth, cookieSecure: config.cookieSecure, readApiToken: config.readApiToken },
+      auth: {
+        service: auth,
+        cookieSecure: config.cookieSecure,
+        readApiToken: config.readApiToken,
+        readApiTokenNext: config.readApiTokenNext,
+        onReadTokenAuth: (event) => console.info(JSON.stringify({ event: "read_api_token_auth", ...event })),
+      },
       providers: { registry },
       analytics: {
         listAccounts: () => repository.listAccounts(),
@@ -392,6 +399,7 @@ export async function createRuntime(config: AppConfig): Promise<{
       },
     },
     syncAllAccounts: sync.syncAllAccounts,
+    failInterruptedSyncRuns: () => failInterruptedSyncRuns(repository),
     close: async () => {
       await pool.end();
     },

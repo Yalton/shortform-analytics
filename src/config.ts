@@ -5,6 +5,8 @@ export type AppConfig = {
   tokenEncryptionKey: Buffer;
   bootstrapSecret: string;
   readApiToken: string;
+  /** Second read token, set only while rotating; empty means off. */
+  readApiTokenNext: string;
   cookieSecure: boolean;
   syncIntervalMs: number;
   googleClientId: string;
@@ -34,6 +36,14 @@ function requiredInteger(name: string, value: string | undefined, fallback: numb
   return parsed;
 }
 
+function optionalToken(name: string, value: string | undefined): string {
+  const token = value ?? "";
+  if (token !== "" && Buffer.byteLength(token, "utf8") < 32) {
+    throw new Error(`${name} must be at least 32 bytes when set`);
+  }
+  return token;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const encodedKey = env.TOKEN_ENCRYPTION_KEY ?? "";
   const tokenEncryptionKey = Buffer.from(encodedKey, "base64");
@@ -45,10 +55,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error("BOOTSTRAP_SECRET must be at least 32 bytes");
   }
 
-  const readApiToken = env.READ_API_TOKEN ?? "";
-  if (readApiToken !== "" && Buffer.byteLength(readApiToken, "utf8") < 32) {
-    throw new Error("READ_API_TOKEN must be at least 32 bytes when set");
-  }
+  const readApiToken = optionalToken("READ_API_TOKEN", env.READ_API_TOKEN);
+  const readApiTokenNext = optionalToken("READ_API_TOKEN_NEXT", env.READ_API_TOKEN_NEXT);
 
   const appBaseUrl = (env.APP_BASE_URL ?? "http://localhost:5010").replace(/\/+$/, "");
 
@@ -59,6 +67,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     tokenEncryptionKey,
     bootstrapSecret,
     readApiToken,
+    readApiTokenNext,
     cookieSecure: env.COOKIE_SECURE === "true",
     syncIntervalMs: requiredInteger("SYNC_INTERVAL_MS", env.SYNC_INTERVAL_MS, 6 * 60 * 60 * 1000),
     googleClientId: env.GOOGLE_CLIENT_ID ?? "",

@@ -8,19 +8,19 @@ import { createAnalyticsMcpServer } from "../../mcp/src/tools.js";
 import { parseAccountAnalyticsRange } from "../services/account-analytics.js";
 import { parseContentQuery } from "../services/content-query.js";
 import type { AnalyticsRouteDependencies } from "../services/leaderboard.js";
-import { requireReadApiToken } from "./auth.js";
+import { requireReadApiToken, type ReadTokenAccess } from "./auth.js";
 
 /** MCP answer options: the staleness threshold, and a clock tests can pin. */
 export type McpOptions = { now?: () => Date; staleAfterMs?: number };
 
-type McpDependencies = { readApiToken?: string | undefined; analytics: AnalyticsRouteDependencies; options?: McpOptions | undefined };
+type McpDependencies = ReadTokenAccess & { analytics: AnalyticsRouteDependencies; options?: McpOptions | undefined };
 type Session = { transport: StreamableHTTPServerTransport };
 
 export function registerMcpRoutes(app: FastifyInstance, dependencies: McpDependencies): void {
   const sessions = new Map<string, Session>();
 
   app.all("/mcp", async (request, reply) => {
-    if (!requireReadApiToken(request, reply, dependencies.readApiToken)) return;
+    if (!requireReadApiToken(request, reply, dependencies)) return;
 
     const sessionHeader = request.headers["mcp-session-id"];
     const sessionId = Array.isArray(sessionHeader) ? sessionHeader[0] : sessionHeader;

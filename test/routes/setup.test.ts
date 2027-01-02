@@ -128,6 +128,7 @@ function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     tokenEncryptionKey: Buffer.alloc(32, 9),
     bootstrapSecret,
     readApiToken: "",
+    readApiTokenNext: "",
     cookieSecure: false,
     syncIntervalMs: 6 * 60 * 60 * 1000,
     googleClientId: "env-youtube-client",

@@ -204,7 +204,7 @@ function matchesVideoId(item: any, videoId: string): boolean {
 }
 
 const FRESHNESS_NOTE =
-  "Every answer carries an accounts list with each account's status, lastSuccessfulSync, latestSyncStatus, stale, staleReason and testData; numbers from an account with stale=true are not current, and testData=true marks fabricated mock rows.";
+  "Freshness fields (status, lastSuccessfulSync, latestSyncStatus, stale, staleReason and testData) appear in the top-level accounts list for list_content, get_content, list_comments, and account_analytics with account_id; when account_analytics omits account_id, they appear on each entry of items instead. Numbers from an account with stale=true are not current, and testData=true marks fabricated mock rows.";
 
 export function createAnalyticsMcpServer(dependencies: AnalyticsMcpDependencies): McpServer {
   const server = new McpServer({ name: "shorts-analytics", version: "0.2.0" });

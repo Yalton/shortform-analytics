@@ -99,6 +99,40 @@ export type InitialSyncAccountResult = {
   errorMessage: string | null;
 };
 
+/**
+ * A run still "running" after this long, with nobody holding the account's
+ * sync lock, belongs to a process that died. The age covers the moment between
+ * a run's creation and its lock; a long sync is protected by the lock itself.
+ */
+export const INTERRUPTED_SYNC_RUN_AGE_MS = 15 * 60_000;
+
+export interface InterruptedRunStore {
+  listAccountIdsWithRunningSyncRuns(startedBefore: Date): Promise<string[]>;
+  withAccountLease<T>(
+    accountId: string,
+    operation: (store: {
+      failRunningSyncRuns(accountId: string, startedBefore: Date, finishedAt: Date): Promise<number>;
+    }) => Promise<T>,
+  ): Promise<{ acquired: true; value: T } | { acquired: false }>;
+}
+
+/** Fails the sync runs a dead process left behind. Returns how many. */
+export async function failInterruptedSyncRuns(
+  store: InterruptedRunStore,
+  now: () => Date = () => new Date(),
+): Promise<number> {
+  const finishedAt = now();
+  const startedBefore = new Date(finishedAt.getTime() - INTERRUPTED_SYNC_RUN_AGE_MS);
+  let failed = 0;
+  for (const accountId of await store.listAccountIdsWithRunningSyncRuns(startedBefore)) {
+    const lease = await store.withAccountLease(accountId, (leased) =>
+      leased.failRunningSyncRuns(accountId, startedBefore, finishedAt),
+    );
+    if (lease.acquired) failed += lease.value;
+  }
+  return failed;
+}
+
 export class InitialSyncInProgressError extends Error {
   constructor() {
     super("An initial sync is already in progress.");

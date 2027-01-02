@@ -1,8 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
-import { requireAuthenticated, requireReader } from "./auth.js";
-import type { AuthService } from "../services/auth.js";
+import { requireAuthenticated, requireReader, type ReadAccess } from "./auth.js";
 import {
   AccountAnalyticsQueryError,
   parseAccountAnalyticsRange,
@@ -13,7 +12,7 @@ const accountIdSchema = z.string().uuid();
 
 export function registerAccountRoutes(
   app: FastifyInstance,
-  dependencies: { auth: AuthService; readApiToken?: string | undefined; analytics: AnalyticsRouteDependencies },
+  dependencies: ReadAccess & { analytics: AnalyticsRouteDependencies },
 ): void {
   app.get("/api/accounts", async (request, reply) => {
     const identity = await requireReader(request, reply, dependencies);

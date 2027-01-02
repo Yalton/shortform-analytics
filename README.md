@@ -1,277 +1,139 @@
 # Shortform Analytics
 
-**Self-hosted, local-first short-form video analytics dashboard and MCP server for YouTube Shorts, TikTok, and Instagram Reels.**
-
-Track your own channels across platforms in PostgreSQL using official OAuth APIs only—no scraping, no browser cookies, no third-party SaaS analytics, and no telemetry. Inspect cross-posted Shorts side by side in a dark-first telemetry workbench, or query your metrics and comments directly from AI agents over Model Context Protocol (MCP).
+A self-hosted, local-first analytics dashboard and MCP server for your own YouTube Shorts, TikTok, and Instagram Reels, built on official OAuth APIs and your own PostgreSQL — no scraping, no third-party SaaS analytics, no telemetry.
 
 ![Shortform Analytics Overview](docs/screenshots/overview.png)
 
----
+## Who it is for
 
-## Key Features
+You post short-form video on more than one platform and want one honest, private
+place to see how your own channels perform: cross-posted Shorts merged side by
+side, per-platform breakdowns, and a read-only API your AI agents can query
+directly. Everything runs on a machine you control.
 
-- **Unified Multi-Platform Analytics:** Pulls account and video metrics from **YouTube** (Shorts & long-form videos), **TikTok**, and **Instagram Reels** on a configurable background schedule (default every 6 hours) with PostgreSQL advisory leases.
-- **Cross-Platform Shorts Merging:** Automatically groups identical cross-posted Shorts by exact title, displaying directional combined views with proportional YouTube / TikTok / Instagram share bars and expandable per-platform breakdowns.
-- **Honest, Capability-Aware Metrics:** Unavailable provider metrics render as `—`, never fabricated zeroes. Native counts stay scoped per platform while normalized ratios (`engagementRate`, `averageViewedPercentage`, `viewsPerDay`, `likesPerThousandViews`) and global directional percentiles support quick comparison.
-- **UI-Managed Encrypted OAuth Setup:** Configure YouTube, TikTok, and Instagram OAuth credentials directly from the `#setup` UI (with direct links to each developer console and one-click callback URI copy) or via `.env`. Credentials and OAuth tokens are encrypted at rest with AES-256-GCM.
-- **Built-In MCP Server (Streamable HTTP + stdio):** Exposes read-only `list_content`, `get_content`, `list_comments`, and `account_analytics` tools to AI assistants at `POST /mcp` (bearer-authenticated with `READ_API_TOKEN`) or via the standalone stdio server in `mcp/`.
-- **Matte Studio Dark & Light UI:** Zero-flicker dark-default editorial workbench with a persistent theme toggle, self-hosted `Source Sans 3` and `JetBrains Mono` fonts (zero external CDN requests), interactive SVG timelines, CSV export, and responsive mobile layouts.
-- **Stale-Data Visibility & Alerts:** Provider outages preserve the last successful snapshot and surface clear stale/reconnect states in the UI, with optional [ntfy](https://ntfy.sh) push notifications when an OAuth grant expires.
+Do not use it if:
 
----
+- You only need stats for one platform — that platform's own studio app is simpler.
+- You do not want to run and maintain a server, a database, and OAuth apps.
+- You want other people's channels scraped — official APIs only, no scraping.
 
-## Screenshots
-
-### Cross-Platform Leaderboard
-Filter, search, sort, and export CSVs across all connected accounts. Cross-posted videos show a proportional view-share bar and expand inline for per-platform metrics.
-
-![Cross-Platform Leaderboard](docs/screenshots/leaderboard.png)
-
-### Account Analytics
-Drill into any channel for subscriber/follower trajectories, interactive engagement and watch-time timelines, custom date ranges, and long-form alongside short-form inventory.
-
-![Account Analytics](docs/screenshots/account-analytics.png)
-
-### Content Inspector
-Open any item in the slide-over inspector to see grouped Reach & Discovery, Engagement, and Retention & Growth metrics, explicit unsupported-metric notes, and historical snapshot deltas.
-
-![Content Inspector](docs/screenshots/content-inspector.png)
-
-### Guided Workspace & Provider Setup
-Configure provider OAuth credentials in the browser (stored encrypted in PostgreSQL), copy exact callback URIs, pick an initial backfill policy, and monitor initial sync progress.
-
-![Workspace Setup](docs/screenshots/setup.png)
-
----
-
-## Quick Start (Docker Compose)
+## Quick start
 
 **Prerequisites:** Docker with Compose v2.
 
-1. **Clone and create your `.env`:**
-
-   ```bash
-   git clone https://github.com/your-org/shortform-analytics.git
-   cd shortform-analytics
-   cp .env.example .env
-   ```
-
-2. **Generate required secrets** and paste them into `.env`:
-
-   ```bash
-   # 32-byte base64 key for AES-256-GCM token & credential encryption
-   openssl rand -base64 32   # -> TOKEN_ENCRYPTION_KEY
-
-   # Random hex secret used once to create the local admin account
-   openssl rand -hex 32      # -> BOOTSTRAP_SECRET
-
-   # Random bearer token for read-only API & MCP clients (min 32 bytes)
-   openssl rand -hex 32      # -> READ_API_TOKEN
-   ```
-
-   Also set a strong `POSTGRES_PASSWORD` (and matching password in `DATABASE_URL`) inside `.env`.
-
-3. **Build and start the stack:**
-
-   ```bash
-   docker compose up -d --build
-   ```
-
-   Database migrations run automatically on startup. Check readiness with:
-
-   ```bash
-   curl --fail http://localhost:5010/health
-   curl --fail http://localhost:5010/ready
-   ```
-
-4. **Create your administrator account and connect providers:**
-
-   Open [`http://localhost:5010/#setup`](http://localhost:5010/#setup), create the single local admin account using your `BOOTSTRAP_SECRET`, and configure YouTube, TikTok, or Instagram under **Connect providers**.
-
-> **Keep `TOKEN_ENCRYPTION_KEY` backed up separately from your database.** Losing the encryption key makes stored OAuth tokens and UI-saved provider secrets unreadable; recovery requires re-entering credentials and reconnecting accounts.
-
-### Running Behind an HTTPS Reverse Proxy
-
-When serving the dashboard behind Nginx, Caddy, Traefik, or Nginx Proxy Manager:
-
-- Forward your HTTPS domain (for example `https://analytics.example.com`) to `http://127.0.0.1:5010` (or the container's LAN port).
-- Set in `.env`:
-  ```env
-  APP_BASE_URL=https://analytics.example.com
-  COOKIE_SECURE=true
-  ```
-- Register the HTTPS callback URIs shown on `#setup` in each provider's developer console.
-
-Because `COOKIE_SECURE=true` restricts browser session cookies to HTTPS, sign in through your HTTPS URL rather than plain HTTP. Bearer-authenticated machine clients (`/mcp` and read-only `/api/*`) are unaffected.
-
----
-
-## Connecting Providers
-
-You can configure credentials either directly in the **Setup UI** (`#setup` -> **Configure**, stored AES-256-GCM encrypted in PostgreSQL) or via environment variables in `.env`.
-
-### YouTube (Data API v3 + Analytics API)
-
-1. Open [Google Cloud Console -> Credentials](https://console.cloud.google.com/apis/credentials) and enable **YouTube Data API v3** and **YouTube Analytics API**.
-2. Create an **OAuth 2.0 Web Application** client and add the callback URI displayed in `#setup`:
-   - `https://analytics.example.com/api/providers/youtube/connect/callback` (or `http://localhost:5010/api/providers/youtube/connect/callback` locally; the legacy `/api/youtube/connect/callback` redirect is also supported).
-3. Publish the OAuth consent screen (**Google Auth Platform -> Audience -> Publish app**) so its status is **In production**. Google expires refresh tokens after 7 days while an app remains in **Testing**.
-4. Enter your **Client ID** and **Client Secret** in `#setup` (or `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env`) and click **Connect YouTube**. One Google sign-in discovers every channel you own or manage, including Brand Accounts.
-5. **Optional — Shorts Comments (`YOUTUBE_API_KEY`):** YouTube's `commentThreads.list` endpoint rejects read-only `youtube.readonly` OAuth tokens. To ingest public Shorts comments without requesting write scopes, create an API key restricted to **YouTube Data API v3** and paste it into the optional API key field in `#setup` (or `YOUTUBE_API_KEY` in `.env`). The key is sent only in the `X-Goog-Api-Key` header, never in URLs or logs.
-
-### TikTok (Login Kit + Display API)
-
-1. Create a Web application in [TikTok for Developers](https://developers.tiktok.com/apps/) with **Login Kit** and **Display API** enabled (`user.info.basic`, `user.info.stats`, `video.list`).
-2. Add your HTTPS callback URI (`https://analytics.example.com/api/providers/tiktok/connect/callback`). TikTok requires HTTPS for web redirect URIs.
-3. Save your **Client Key** and **Client Secret** in `#setup` (or `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` / `TIKTOK_REDIRECT_URI` in `.env`) and click **Connect TikTok**.
-
-### Instagram Reels (Instagram API with Instagram Login)
-
-1. Convert your Instagram profile to a **Business** or **Creator** account (no linked Facebook Page is required on the Instagram Login path).
-2. Create a Meta app in [Meta for Developers](https://developers.facebook.com/apps/) using **Instagram API with Instagram Login** (`instagram_business_basic`, `instagram_business_manage_insights`).
-3. Add your callback URI (`https://analytics.example.com/api/providers/instagram/connect/callback`), save your **Instagram App ID** and **App Secret** in `#setup` (or `INSTAGRAM_CLIENT_ID` / `INSTAGRAM_CLIENT_SECRET` / `INSTAGRAM_REDIRECT_URI` in `.env`), and click **Connect Instagram Reels**.
-
-### Local Mock Mode (Development & Testing)
-
-To exercise the TikTok or Instagram pipelines locally without developer apps, set `TIKTOK_MOCK=true` and/or `INSTAGRAM_MOCK=true` in `.env`. Mock mode refuses to start over real provider connections and tags every fabricated row with `mock-` (and `testData: true` in API/MCP output). Remove all mock rows anytime with:
-
 ```bash
-docker compose exec -T analytics-db psql -U analytics -d analytics -c \
-  "DELETE FROM provider_connections WHERE provider_user_id LIKE 'mock-%';"
+git clone https://github.com/Yalton/shortform-analytics.git
+cd shortform-analytics
+cp .env.example .env
 ```
 
----
-
-## MCP Server & Read API (For AI Agents)
-
-`shortform-analytics` includes a read-only **Model Context Protocol (MCP)** interface exposing four tools:
-
-| Tool | Description |
-|---|---|
-| `list_content` | Filter and rank Shorts, Reels, TikToks, or YouTube long-form videos (`content_type: "short" \| "long" \| "all"`, optional `account_id`, `platform`, `search`, `limit`) |
-| `get_content` | Fetch full capability-aware metrics and historical snapshots for a single video or Short |
-| `list_comments` | Fetch newest-first Shorts comments (`limit`, `since_days`, optional `account_id`) |
-| `account_analytics` | Account-level KPIs, audience/watch-time timelines, rate summaries, and top items (`from_date`, `to_date`) |
-
-### Option 1: Built-In Streamable HTTP (`/mcp`) — Recommended
-
-`analytics-web` serves MCP Streamable HTTP directly in-process at `POST /mcp`, authenticated with `READ_API_TOKEN`:
+Generate the three secrets and paste them into `.env`:
 
 ```bash
-# Example with Claude Code
+openssl rand -base64 32   # -> TOKEN_ENCRYPTION_KEY (encrypts stored credentials)
+openssl rand -hex 32      # -> BOOTSTRAP_SECRET (used once to create your admin account)
+openssl rand -hex 32      # -> READ_API_TOKEN (read-only API and MCP clients)
+```
+
+Also set `POSTGRES_PASSWORD` in `.env` (and the matching password inside
+`DATABASE_URL`). Then build and start the stack; database migrations run
+automatically on startup:
+
+```bash
+docker compose up -d --build
+curl --fail http://localhost:5010/health
+curl --fail http://localhost:5010/ready
+```
+
+Open `http://localhost:5010/#setup`, create your single admin account with your
+`BOOTSTRAP_SECRET`, then connect YouTube, TikTok, or Instagram under **Connect
+providers** — full per-provider setup: [docs/providers.md](docs/providers.md).
+
+> [!WARNING]
+> Back `TOKEN_ENCRYPTION_KEY` up separately from the database. If the key is
+> lost, stored OAuth tokens and provider secrets become unreadable and every
+> account must be reconnected.
+
+### Connect a client (AI agents)
+
+The web service exposes a read-only Model Context Protocol endpoint at
+`POST /mcp`, authenticated with `READ_API_TOKEN`:
+
+```bash
 claude mcp add -s user --transport http \
   --header "Authorization: Bearer <READ_API_TOKEN>" \
   shortform-analytics \
   http://localhost:5010/mcp
 ```
 
-Use your HTTPS reverse-proxy URL (for example `https://analytics.example.com/mcp`) when connecting remotely, and keep the listener private to your LAN or VPN.
+Tool and endpoint reference, and the stdio alternative in `mcp/`:
+[docs/mcp-api.md](docs/mcp-api.md). Check each account's `stale` and `testData`
+flags (in the top-level `accounts` list, or on each entry of `items` when
+`account_analytics` omits `account_id`) before relying on the numbers.
 
-### Option 2: Local stdio MCP Server (`mcp/`)
+## An example
 
-For clients that prefer stdio transport:
-
-```bash
-cd mcp && npm ci && npm run build
-mkdir -p ~/.config/shortform-analytics
-printf '%s' '<READ_API_TOKEN>' > ~/.config/shortform-analytics/token
-chmod 600 ~/.config/shortform-analytics/token
-
-claude mcp add -s user shortform-analytics \
-  -e ANALYTICS_URL=http://localhost:5010 \
-  -- node /path/to/shortform-analytics/mcp/dist/src/server.js
-```
-
-See [mcp/README.md](mcp/README.md) for stdio options (`ANALYTICS_URL`, `ANALYTICS_TOKEN_FILE`).
-
-### Read-Only HTTP Endpoints
-
-`Authorization: Bearer <READ_API_TOKEN>` grants read-only access to:
-
-- `GET /api/overview`
-- `GET /api/accounts`
-- `GET /api/accounts/:id/analytics`
-- `GET /api/content`
-- `GET /api/content/:id`
-- `GET /api/comments`
-- `POST /mcp`
-
-The read token cannot trigger syncs, read or modify provider setup, or connect accounts. Every MCP tool response includes an `accounts` freshness list with `status`, `lastSuccessfulSync`, `stale`, `staleReason`, `testData`, `commentsCollected`, and `commentsNotCollectedReason`—check `stale` before relying on cached metrics.
-
----
-
-## Optional Auth-Failure Alerts (ntfy)
-
-When a scheduled sync fails because a provider revoked or expired an account's authorization, the worker can send one [ntfy](https://ntfy.sh) push alert per outage (re-arming automatically on the next successful sync):
-
-```env
-NTFY_URL=https://ntfy.example.com
-NTFY_TOPIC=shortform-analytics
-NTFY_TOKEN=your-write-token
-```
-
-Leave `NTFY_URL` or `NTFY_TOPIC` empty to keep alerts disabled.
-
----
-
-## Backup & Restore
-
-Database state lives in the pinned Docker Compose volume `shortform-analytics_analytics-db-data`. Back up the PostgreSQL dump and your `TOKEN_ENCRYPTION_KEY` separately:
+Ask the read API which of your Shorts is performing, for an AI agent or a
+script:
 
 ```bash
-# Backup
-docker exec analytics-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
-  | gzip > shortform-analytics-pg.sql.gz
-
-# Restore into an empty database
-gunzip -c shortform-analytics-pg.sql.gz | docker exec -i analytics-db \
-  sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+curl -s -H "Authorization: Bearer <READ_API_TOKEN>" \
+  'http://localhost:5010/api/content?content_type=short&sort=views&limit=5'
 ```
 
----
+The response lists the top five Shorts, newest data first, each with its
+platform, title, and capability-aware metrics (view counts, engagement rate,
+average viewed percentage). A Short cross-posted to YouTube and TikTok appears
+once with combined directional views and a per-platform breakdown, so the
+dashboard and the API agree on what "one Short" means.
 
-## Development & Testing
+## Configuration
 
-**Prerequisites:** Node.js 22+, npm 10+, and PostgreSQL 17 (for live server runs; unit and route tests run without an external database).
+One `.env` file next to `docker-compose.yml` (see `.env.example`). The knobs
+people actually set:
+
+| Variable | Purpose |
+|---|---|
+| `TOKEN_ENCRYPTION_KEY` | AES-256-GCM key for stored credentials and tokens |
+| `BOOTSTRAP_SECRET` | One-time secret to create the admin account |
+| `READ_API_TOKEN` | Bearer token for read-only API and MCP clients |
+| `POSTGRES_PASSWORD` | Database password |
+| `APP_BASE_URL` + `COOKIE_SECURE` | Public HTTPS URL when behind a reverse proxy |
+| `SYNC_INTERVAL_MS` | Background sync cadence (default every 6 hours) |
+
+Back up the database dump and `TOKEN_ENCRYPTION_KEY` together but separately;
+reverse-proxy setup and restore steps: [docs/configuration.md](docs/configuration.md).
+Full environment reference: the same file.
+
+To rotate `READ_API_TOKEN` without an outage, see [Rotating the read token](docs/configuration.md#rotating-the-read-token).
+
+## Status and known limits
+
+- Pre-1.0 (v0.1.0), built and run by its author for their own channels.
+- Single operator: no public registration, no multi-user roles.
+- Metrics stay honest but partial: platforms that do not expose a metric show
+  `—`, never a fabricated zero. Cross-platform view totals are directional,
+  not audited.
+- Provider sharp edges: Google expires refresh tokens after 7 days while the
+  OAuth app is in Testing status (publish it); TikTok requires an HTTPS
+  callback URI; YouTube comment ingestion needs an extra read-only API key.
+
+## Development
+
+Node.js 22+, npm 10+, and PostgreSQL 17 (for live server runs; unit and route
+tests need no external database):
 
 ```bash
-# Install dependencies
-npm ci
-(cd mcp && npm ci)
-
-# Run tests, typecheck, and production builds
+npm ci && (cd mcp && npm ci)
 npm test -- --run
 npm run typecheck
-npm run build
-(cd mcp && npm test && npm run build)
-
-# Generate Drizzle migrations after schema changes
-npm run db:generate
+npm run build && (cd mcp && npm run build)
+npm run dev          # web server
+npm run dev:worker   # background sync worker
 ```
 
-Run the web server and background worker separately during local development:
-
-```bash
-npm run dev
-npm run dev:worker
-```
-
-### Architecture & Design Docs
-
-- [PRODUCT.md](PRODUCT.md) — product scope, operator workflows, and core invariants
-- [DESIGN.md](DESIGN.md) — Matte Studio Dark / Light token system and layout architecture
-- [ARCHITECTURE.md](ARCHITECTURE.md) — system boundaries, storage tables, and environment catalog
-
----
-
-## Security Model
-
-- **Official APIs only:** No scraping, browser automation, session cookies, or unofficial aggregators.
-- **Encrypted at rest:** Provider OAuth tokens and UI-managed client secrets are encrypted with AES-256-GCM (`TOKEN_ENCRYPTION_KEY`) before reaching PostgreSQL.
-- **Server-only secrets:** Credentials, tokens, and API keys are never sent to the browser or written to logs.
-- **Single-operator auth:** Public registration is disabled; sessions use `HttpOnly`, `SameSite`, and `Secure` (behind HTTPS) cookies.
-
----
+Product scope: [PRODUCT.md](PRODUCT.md). Visual design: [DESIGN.md](DESIGN.md).
+Architecture and environment catalog: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## License
 
